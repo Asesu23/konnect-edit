@@ -91,7 +91,7 @@ def test_poster_finale_cuts_from_close_ups_to_the_full_poster(tmp_path):
 def test_strobe_frames_keep_type_on_screen(renderer):
     cut = timeline.Cut(0, 8, "strobe", 0, "bw", "stack", False, 11, True, 0, 0)
     frames = [renderer.frame(cut, i) for i in range(cut.length)]
-    assert all(frame.std() > 40 for frame in frames)
+    assert all(frame.std(axis=(0, 1)).max() > 40 for frame in frames)
 
 
 def test_batch_gives_every_video_its_own_seed_and_file(tmp_path):
