@@ -93,11 +93,12 @@ def make_edit(opt):
 
     opt.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="konnect_") as work:
-        photos = media.collect(opt.photos, work)
+        photos = media.collect(opt.photos)
         if photos:
-            log(f"{len(photos)} photos found")
+            videos = sum(isinstance(item, media.Clip) for item in photos)
+            log(f"{len(photos) - videos} photos and {videos} videos found")
         else:
-            log("no photos found, using generated flash frames (put photos into the media folder)")
+            log("no media found, using generated flash frames (put photos or videos into the media folder)")
         wav = Path(work) / "track.wav"
         audio.write_wav(wav, tmap.render(stereo), audio.SAMPLE_RATE)
         renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed)

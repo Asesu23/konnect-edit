@@ -3,10 +3,11 @@ import subprocess
 import numpy as np
 from PIL import Image, ImageOps
 
-from . import style, typeset
+from . import media, style, typeset
 from .ffmpeg import ffmpeg_exe
 
 GRAIN_BANK = 6
+SLOW_CLIP_SPEED = 0.4
 
 
 def cover(img, w, h, rng):
@@ -36,6 +37,20 @@ def placeholder(seed, w, h):
     g += 0.9 * np.exp(-(((xx - fx) / (0.14 * sw)) ** 2 + ((yy - 0.55 * sh) / (0.38 * sh)) ** 2))
     img = Image.fromarray((np.clip(g, 0, 1) * 255).astype(np.uint8))
     return img.resize((w, h), Image.BICUBIC)
+
+
+class Shot:
+    def __init__(self, frames, grade):
+        self.frames = frames
+        self.grade = grade
+        self.index = None
+        self.image = None
+
+    def frame(self, i):
+        index = min(i, len(self.frames) - 1)
+        if index != self.index:
+            self.index, self.image = index, self.grade(self.frames[index])
+        return self.image
 
 
 class Renderer:
@@ -69,28 +84,44 @@ class Renderer:
         self.last_photo = self.deck.pop()
         return self.photos[self.last_photo]
 
-    def _source(self, cut_rng, seed):
-        path = self._next_photo()
-        if path is not None:
+    def _clip_frames(self, clip, cut, cut_rng):
+        speed = SLOW_CLIP_SPEED if cut.slow else 1.0
+        spare = clip.duration - cut.length / self.fps * speed - 0.1
+        start = cut_rng.uniform(0, max(0.0, spare))
+        frames = media.read_frames(clip, start, cut.length, self.w, self.h, self.fps, speed)
+        return [cover(f, self.w, self.h, np.random.default_rng(cut.seed)) for f in frames]
+
+    def _sources(self, cut):
+        cut_rng = np.random.default_rng(cut.seed)
+        item = self._next_photo()
+        if isinstance(item, media.Clip):
+            frames = self._clip_frames(item, cut, cut_rng)
+            if frames:
+                return frames
+        elif item is not None:
             try:
-                img = Image.open(path)
+                img = Image.open(item)
                 img.draft("RGB", (self.w * 2, self.h * 2))
                 img = ImageOps.exif_transpose(img).convert("L")
-                return cover(img, self.w, self.h, cut_rng)
+                return [cover(img, self.w, self.h, cut_rng)]
             except OSError:
                 pass
-        return placeholder(seed, self.w, self.h)
+        return [placeholder(cut.seed, self.w, self.h)]
 
     def _photo_base(self, cut):
-        cut_rng = np.random.default_rng(cut.seed)
-        g = np.asarray(self._source(cut_rng, cut.seed), dtype=np.float32) / 255.0
-        lo, hi = np.percentile(g[::4, ::4], (3, 97))
-        g = np.clip((g - lo) / max(hi - lo, 1e-3), 0.0, 1.0) * self.flash_mask
-        g = np.clip((g - 0.45) * 1.9 + 0.5, 0.0, 1.0)
-        if cut.invert:
-            g = 1.0 - g
+        frames = self._sources(cut)
+        lo, hi = np.percentile(np.asarray(frames[0])[::4, ::4], (3, 97)) / 255.0
         tint = np.array(style.TINTS[cut.tint], dtype=np.float32)
-        return Image.fromarray((g[..., None] * tint).astype(np.uint8))
+
+        def grade(frame):
+            g = np.asarray(frame, dtype=np.float32) / 255.0
+            g = np.clip((g - lo) / max(hi - lo, 1e-3), 0.0, 1.0) * self.flash_mask
+            g = np.clip((g - 0.45) * 1.9 + 0.5, 0.0, 1.0)
+            if cut.invert:
+                g = 1.0 - g
+            return Image.fromarray((g[..., None] * tint).astype(np.uint8))
+
+        return Shot(frames, grade)
 
     def _text_base(self, cut, swap):
         bg, fg = style.PAIRS[cut.pair]
@@ -159,6 +190,8 @@ class Renderer:
 
         swap = cut.kind == "text" and not cut.slow and n >= 4 and i >= n // 2 and cut.seed % 3 != 0
         img = self._base(cut, swap)
+        if cut.kind == "photo":
+            img = img.frame(i)
         p = (i + 1) / n
         if cut.slow:
             img = self._zoom(img, 1.0 + 0.24 * p ** 1.3)

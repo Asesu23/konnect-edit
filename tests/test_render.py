@@ -1,7 +1,10 @@
+import subprocess
+
 import numpy as np
 import pytest
 
-from konnect_edit import cli, render, style, timeline, typeset
+from konnect_edit import cli, media, render, style, timeline, typeset
+from konnect_edit.ffmpeg import ffmpeg_exe
 
 
 @pytest.fixture(scope="module")
@@ -38,3 +41,20 @@ def test_flash_frames_use_the_palette(renderer):
 
 def test_selftest_renders_a_video():
     assert cli.selftest() == 0
+
+
+def test_videos_play_as_moving_shots(tmp_path):
+    video = tmp_path / "clip.mp4"
+    subprocess.run(
+        [ffmpeg_exe(), "-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x284:rate=30:duration=2", str(video)],
+        check=True,
+    )
+    items = media.collect(tmp_path)
+    assert [type(item) for item in items] == [media.Clip]
+    assert abs(items[0].duration - 2.0) < 0.2
+    clip_renderer = render.Renderer(108, 192, 30, items, style.Copy(), seed=3)
+    cut = timeline.Cut(0, 20, "photo", 0, "bw", "stack", False, 11, False, False, 0, 0)
+    clip_renderer.frame(cut, 0)
+    shot = clip_renderer.bases[("photo", False)]
+    assert len(shot.frames) == 20
+    assert shot.frames[0].tobytes() != shot.frames[-1].tobytes()

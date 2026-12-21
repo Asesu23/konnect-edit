@@ -28,7 +28,7 @@ class Window:
         tk.Label(self.root, text=copy.headline, bg=BLACK, fg=RED, font=("Segoe UI Black", 40)).grid(
             row=0, column=0, columnspan=3, sticky="w")
         self.track = self.field(1, "Track", track, self.pick_track)
-        self.photos = self.field(2, "Photos folder", "", self.pick_photos)
+        self.photos = self.field(2, "Media folder", "", self.pick_photos)
         self.headline = self.field(3, "Headline", copy.headline)
         self.artist = self.field(4, "Artist", copy.artist)
         self.city = self.field(5, "City", copy.city)

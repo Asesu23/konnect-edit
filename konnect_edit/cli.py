@@ -22,7 +22,7 @@ def build_parser():
 
     r = sub.add_parser("render", help="build a vertical video from a track and photos")
     r.add_argument("track", type=Path, help="audio file (mp3, wav, m4a, ...)")
-    r.add_argument("-p", "--photos", type=Path, default=Path("media"), help="folder with photos and clips (default: media)")
+    r.add_argument("-p", "--photos", type=Path, default=Path("media"), help="folder with photos and videos (default: media)")
     r.add_argument("-o", "--output", type=Path, default=None, help="output mp4 (default: output/<track>.mp4)")
     r.add_argument("--preview", action="store_true", help="render at 540x960 for quick checks")
     r.add_argument("--fps", type=int, default=30)
