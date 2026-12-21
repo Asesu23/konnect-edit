@@ -1,0 +1,51 @@
+import numpy as np
+
+from konnect_edit import timeline
+
+
+def build(seed=7, slow_start=8.0, card=2.0, strobe=True):
+    beats = np.arange(0, 11.5, 0.4348)
+    energy = np.clip(np.linspace(0.1, 1.3, len(beats)), 0, 1)
+    return timeline.build(beats, energy, 12.0, 30, slow_start=slow_start, card_seconds=card, seed=seed, strobe=strobe)
+
+
+def test_cuts_cover_every_frame_without_gaps():
+    cuts = build()
+    assert cuts[0].start == 0
+    assert cuts[-1].end == 360
+    assert all(a.end == b.start for a, b in zip(cuts, cuts[1:]))
+
+
+def test_cuts_are_never_shorter_than_two_frames():
+    assert min(c.length for c in build()) >= 2
+
+
+def test_same_seed_is_deterministic_and_other_seed_differs():
+    assert build(7) == build(7)
+    assert build(7) != build(8)
+
+
+def test_card_closes_the_video_and_slow_flag_is_set():
+    cuts = build()
+    assert cuts[-1].kind == "card"
+    assert any(c.slow for c in cuts)
+    card_frames = sum(c.length for c in cuts if c.kind == "card")
+    assert abs(card_frames - 60) <= 14
+
+
+def test_photo_and_text_alternate_outside_strobe():
+    kinds = [c.kind for c in build() if c.kind in ("photo", "text")]
+    assert all(a != b for a, b in zip(kinds, kinds[1:]))
+
+
+def test_no_strobe_option_removes_strobe_cuts():
+    assert all(c.kind != "strobe" for c in build(strobe=False))
+    assert any(c.kind == "strobe" for c in build(strobe=True))
+
+
+def test_divisions_scale_with_energy():
+    assert timeline.divisions(0.1, 0, 4) == 1
+    assert timeline.divisions(0.5, 3, 4) == 2
+    assert timeline.divisions(0.9, 3, 4) == 4
+    assert timeline.divisions(0.9, 0, 4) == 2
+    assert timeline.divisions(0.9, 3, 1) == 1

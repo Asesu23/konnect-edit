@@ -1,0 +1,61 @@
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from PIL import ImageFont
+
+BLACK = (0, 0, 0)
+WHITE = (255, 255, 255)
+RED = (255, 18, 40)
+MAGENTA = (255, 0, 204)
+
+PAIRS = (
+    (BLACK, WHITE),
+    (WHITE, BLACK),
+    (RED, BLACK),
+    (BLACK, RED),
+    (MAGENTA, BLACK),
+    (BLACK, MAGENTA),
+    (RED, WHITE),
+    (WHITE, RED),
+)
+CARD_PAIRS = (0, 2, 1, 3)
+
+TINTS = {"bw": WHITE, "red": RED, "magenta": MAGENTA}
+TINT_POOL = ("bw", "bw", "red", "magenta", "red")
+
+FLASH = (WHITE, RED, MAGENTA)
+STROBE = (WHITE, BLACK, RED, BLACK, MAGENTA, BLACK, WHITE, RED)
+
+FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
+FACES = {
+    "sans": ("Unbounded-Variable.ttf", 900),
+    "serif": ("PlayfairDisplay-Italic-Variable.ttf", 900),
+    "serif_roman": ("PlayfairDisplay-Variable.ttf", 900),
+}
+
+
+@lru_cache(maxsize=512)
+def font(face, size):
+    name, weight = FACES[face]
+    loaded = ImageFont.truetype(str(FONT_DIR / name), size)
+    loaded.set_variation_by_axes([weight])
+    return loaded
+
+
+@dataclass
+class Copy:
+    headline: str = "KONNECT"
+    artist: str = "ШАЙНИ"
+    city: str = "ПЕРМЬ"
+    date: str = ""
+    venue: str = ""
+    extra: tuple = ("LIVE",)
+
+    def words(self):
+        items = [self.headline, self.artist, self.city, self.date, *self.extra]
+        return [s.strip().upper() for s in items if s and s.strip()]
+
+    def footer(self):
+        parts = [p.strip().upper() for p in (self.date, self.venue) if p and p.strip()]
+        return "  ".join(parts)

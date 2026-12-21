@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "konnect-edit"
+version = "0.0.0"
+description = "Beat-synced vertical rave teaser generator for TikTok"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "Pillow>=10.1", "imageio-ffmpeg>=0.5.1"]
+
+[project.scripts]
+konnect-edit = "konnect_edit.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["konnect_edit*"]
+
+[tool.setuptools.package-data]
+konnect_edit = ["assets/fonts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
