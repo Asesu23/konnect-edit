@@ -1,7 +1,6 @@
 import hashlib
 import json
 import os
-import platform
 import re
 import shutil
 import ssl
@@ -18,24 +17,12 @@ from .console import CONSOLE_VAR
 API = "https://api.github.com/repos/{repo}/releases/latest"
 HEADERS = {"Accept": "application/vnd.github+json", "User-Agent": "konnect-edit"}
 CHECKSUMS = "SHA256SUMS.txt"
+ASSET = "konnect-edit-windows-x64.exe"
 SKIP_VAR = "KONNECT_EDIT_NO_UPDATE_CHECK"
 
 
 def frozen():
     return bool(getattr(sys, "frozen", False))
-
-
-def asset_name():
-    system = platform.system()
-    machine = platform.machine().lower()
-    x64 = machine in ("x86_64", "amd64")
-    if system == "Windows" and x64:
-        return "konnect-edit-windows-x64.exe"
-    if system == "Linux" and x64:
-        return "konnect-edit-linux-x64"
-    if system == "Darwin" and machine in ("arm64", "aarch64"):
-        return "konnect-edit-macos-arm64"
-    return None
 
 
 def parse(version):
@@ -60,9 +47,8 @@ def available(timeout=5):
     if not REPOSITORY:
         return None
     tag, assets = latest(timeout)
-    name = asset_name()
-    if name and name in assets and parse(tag) > parse(VERSION):
-        return tag, assets[name], assets.get(CHECKSUMS)
+    if ASSET in assets and parse(tag) > parse(VERSION):
+        return tag, assets[ASSET], assets.get(CHECKSUMS)
     return None
 
 
@@ -97,10 +83,6 @@ def file_digest(path):
 
 
 def swap(staged, target):
-    if os.name != "nt":
-        staged.chmod(0o755)
-        os.replace(staged, target)
-        return
     old = target.with_name(target.name + ".old")
     old.unlink(missing_ok=True)
     os.replace(target, old)
@@ -130,7 +112,7 @@ def install(url, digest):
 def upgrade(found, log):
     tag, url, checksums = found
     log(f"Updating {VERSION} -> {tag}")
-    install(url, expected_digest(checksums, asset_name()))
+    install(url, expected_digest(checksums, ASSET))
 
 
 def run_update(log=print):

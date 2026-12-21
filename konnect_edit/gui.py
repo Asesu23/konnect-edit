@@ -155,12 +155,7 @@ class Window:
         self.root.after(100, self.poll)
 
     def open_folder(self):
-        if os.name == "nt":
-            os.startfile(self.output.parent)
-        else:
-            import webbrowser
-
-            webbrowser.open(self.output.parent.as_uri())
+        os.startfile(self.output.parent)
 
     def close(self):
         if not self.busy or messagebox.askyesno("Quit", "Work is still running. Quit anyway?"):

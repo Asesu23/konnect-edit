@@ -1,6 +1,4 @@
-import os
 import shutil
-import stat
 
 
 def ffmpeg_exe():
@@ -13,10 +11,4 @@ def ffmpeg_exe():
         path = shutil.which("ffmpeg")
     if not path:
         raise RuntimeError("ffmpeg was not found. Run: pip install imageio-ffmpeg")
-    if os.name != "nt" and not os.access(path, os.X_OK):
-        try:
-            mode = os.stat(path).st_mode
-            os.chmod(path, mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        except OSError:
-            pass
     return path

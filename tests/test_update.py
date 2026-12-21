@@ -22,8 +22,7 @@ def test_parse_handles_tags_and_dev_versions():
 
 def test_available_returns_asset_only_for_newer_release(monkeypatch):
     monkeypatch.setattr(update, "REPOSITORY", "someone/konnect-edit")
-    monkeypatch.setattr(update, "asset_name", lambda: "konnect-edit-linux-x64")
-    monkeypatch.setattr(update, "latest", lambda timeout=5: ("v1.0.5", {"konnect-edit-linux-x64": "https://x/bin", "SHA256SUMS.txt": "https://x/sums"}))
+    monkeypatch.setattr(update, "latest", lambda timeout=5: ("v1.0.5", {update.ASSET: "https://x/bin", "SHA256SUMS.txt": "https://x/sums"}))
     monkeypatch.setattr(update, "VERSION", "1.0.3")
     assert update.available() == ("v1.0.5", "https://x/bin", "https://x/sums")
     monkeypatch.setattr(update, "VERSION", "1.0.5")
@@ -59,11 +58,11 @@ def test_install_keeps_the_old_binary_on_checksum_mismatch(tmp_path, monkeypatch
 
 
 def test_expected_digest_picks_the_matching_line(monkeypatch):
-    sums = b"aaa  konnect-edit-linux-x64\nBBB *konnect-edit-windows-x64.exe\n"
+    sums = b"aaa  other-file\nBBB *konnect-edit-windows-x64.exe\n"
     monkeypatch.setattr(update, "fetch", lambda url, timeout: FakeResponse(sums))
     assert update.expected_digest("https://x/sums", "konnect-edit-windows-x64.exe") == "bbb"
     with pytest.raises(OSError):
-        update.expected_digest("https://x/sums", "konnect-edit-macos-arm64")
+        update.expected_digest("https://x/sums", "missing.exe")
 
 
 def test_auto_update_is_skipped_from_source(monkeypatch):

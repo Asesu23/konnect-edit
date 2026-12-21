@@ -21,17 +21,11 @@ Defaults are set up for the KONNECT concert teaser in Perm, but every piece of t
 
 ### Download a binary
 
-Grab the file for your platform from the [latest release](../../releases/latest):
-
-| Platform | File |
-| --- | --- |
-| Windows | `konnect-edit-windows-x64.exe` |
-| Linux | `konnect-edit-linux-x64` |
-| macOS (Apple Silicon) | `konnect-edit-macos-arm64` |
+Download `konnect-edit-windows-x64.exe` from the [latest release](../../releases/latest). ffmpeg is bundled, nothing else to install.
 
 On Windows just double-click the file: a window opens where you choose the track and the photos folder. The video is saved to an `output` folder next to the track. Dropping a track onto the `.exe` opens the window with that track already selected. The first launch takes a few seconds while the single-file binary unpacks itself.
 
-On Linux and macOS run `chmod +x` on the file first. ffmpeg is bundled, nothing else to install. The examples below call the program `konnect-edit`, use the full file name of your download instead.
+The same file also works from a terminal. The examples below call it `konnect-edit`, use the full file name of your download instead.
 
 ```bash
 konnect-edit track.mp3 --photos media --date "21.12" --venue "CLUB NAME"
@@ -109,11 +103,11 @@ track ──> decode (ffmpeg) ──> onset envelope ──> tempo + beat grid
 
 ## CI/CD
 
-`.github/workflows/release.yml` runs on every push to `main`:
+`.github/workflows/release.yml` runs a single Windows job on every push to `main`, except changes to Markdown files only:
 
-1. **test**: the pytest suite on Linux and Windows.
-2. **build**: PyInstaller one-file binaries for Linux, Windows and macOS. Each binary is smoke tested with `--version` and `selftest`, which renders a tiny synthetic clip through the whole pipeline.
-3. **release**: publishes a GitHub Release tagged `v1.0.<run number>` with the three binaries, `SHA256SUMS.txt` and generated release notes. It is marked as the latest release.
+1. Runs the pytest suite.
+2. Builds a one-file binary with PyInstaller and smoke tests it with `--version` and `selftest`, which renders a tiny synthetic clip through the whole pipeline.
+3. Publishes a GitHub Release tagged `v1.0.<run number>` with the binary, `SHA256SUMS.txt` and generated release notes.
 
 The version and repository are stamped into the binary at build time, so a release knows how to find its successor.
 
