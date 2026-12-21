@@ -3,7 +3,9 @@ import subprocess
 import numpy as np
 import pytest
 
-from konnect_edit import cli, media, render, style, timeline, typeset
+from PIL import Image
+
+from konnect_edit import cli, media, pipeline, render, style, timeline, typeset
 from konnect_edit.ffmpeg import ffmpeg_exe
 
 
@@ -58,3 +60,20 @@ def test_videos_play_as_moving_shots(tmp_path):
     shot = clip_renderer.bases[("photo", False)]
     assert len(shot.frames) == 20
     assert shot.frames[0].tobytes() != shot.frames[-1].tobytes()
+
+
+def test_poster_replaces_the_end_card(tmp_path):
+    poster = tmp_path / "afisha.png"
+    Image.new("RGB", (200, 200), (255, 255, 0)).save(poster)
+    items, found = pipeline.split_poster(media.collect(tmp_path), None)
+    assert items == [] and found == poster
+    renderer = render.Renderer(108, 192, 30, items, style.Copy(), poster=found)
+    cut = timeline.Cut(0, 20, "card", 0, "bw", "card", False, 11, False, False, 0, 0)
+    renderer.frame(cut, 0)
+    red, _, blue = renderer.frame(cut, 12)[96, 54]
+    assert red > 200 and blue < 60
+
+
+def test_artists_are_split_into_separate_lines():
+    copy = style.Copy(artist="Шайни, Flocka + 2 secret guests")
+    assert copy.artists() == ["Шайни", "Flocka", "+ 2 secret guests"]

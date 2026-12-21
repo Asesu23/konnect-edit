@@ -1,7 +1,7 @@
 import subprocess
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 from . import media, style, typeset
 from .ffmpeg import ffmpeg_exe
@@ -54,7 +54,7 @@ class Shot:
 
 
 class Renderer:
-    def __init__(self, width, height, fps, photos, copy, seed=7):
+    def __init__(self, width, height, fps, photos, copy, seed=7, poster=None):
         self.w, self.h, self.fps = width, height, fps
         self.photos = list(photos)
         self.copy = copy
@@ -64,6 +64,9 @@ class Renderer:
         self.last_photo = None
         self.bases = {}
         self.bases_for = None
+        self.phases = {}
+        self.poster = self._poster_frame(poster) if poster else None
+        self.poster_start = None
         half = ((height + 1) // 2, (width + 1) // 2)
         self.grain = [
             np.clip(self.rng.standard_normal(half) * 24, -127, 127).astype(np.int8)
@@ -84,10 +87,31 @@ class Renderer:
         self.last_photo = self.deck.pop()
         return self.photos[self.last_photo]
 
+    def _poster_frame(self, path):
+        with Image.open(path) as source:
+            img = ImageOps.exif_transpose(source).convert("RGB")
+        back = ImageOps.fit(img, (self.w, self.h)).filter(ImageFilter.GaussianBlur(self.w // 30))
+        back = back.point(lambda value: value * 2 // 5)
+        front = ImageOps.contain(img, (self.w, self.h), Image.LANCZOS)
+        back.paste(front, ((self.w - front.width) // 2, (self.h - front.height) // 2))
+        return back
+
+    def _poster_card(self, cut, i, rng):
+        if self.poster_start is None:
+            self.poster_start = (cut.start, i)
+        if self.poster_start == (cut.start, i):
+            return self._finish(self._solid(style.WHITE), rng, 0.3)
+        age = cut.start + i - sum(self.poster_start)
+        img = self.poster if age >= 8 else self._zoom(self.poster, 1.0 + 0.08 * (1 - age / 8))
+        return self._finish(np.asarray(img), rng, 0.2)
+
     def _clip_frames(self, clip, cut, cut_rng):
         speed = SLOW_CLIP_SPEED if cut.slow else 1.0
         spare = clip.duration - cut.length / self.fps * speed - 0.1
-        start = cut_rng.uniform(0, max(0.0, spare))
+        phase = self.phases.get(clip.path)
+        phase = cut_rng.random() if phase is None else (phase + 0.618034) % 1.0
+        self.phases[clip.path] = phase
+        start = phase * max(0.0, spare)
         frames = media.read_frames(clip, start, cut.length, self.w, self.h, self.fps, speed)
         return [cover(f, self.w, self.h, np.random.default_rng(cut.seed)) for f in frames]
 
@@ -180,6 +204,8 @@ class Renderer:
     def frame(self, cut, i):
         n = cut.length
         rng = np.random.default_rng((cut.seed, i))
+        if cut.kind == "card" and self.poster:
+            return self._poster_card(cut, i, rng)
         if cut.kind == "blank":
             return self._finish(self._solid(style.BLACK), rng, 0.3)
         if i < cut.flash:

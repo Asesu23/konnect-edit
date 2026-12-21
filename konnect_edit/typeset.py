@@ -107,7 +107,7 @@ def vertical(w, h, words, pair, rng):
 
 def card(w, h, copy, pair):
     bg, fg = pair
-    lines = [(copy.headline.upper(), "sans"), (copy.artist.upper(), "serif"), (copy.city.upper(), "sans")]
+    lines = [(copy.headline.upper(), "sans"), *((a.upper(), "serif") for a in copy.artists()), (copy.city.upper(), "sans")]
     lines = [(t, f) for t, f in lines if t.strip()] or [("KONNECT", "sans")]
     footer = copy.footer()
     footer_mask = None

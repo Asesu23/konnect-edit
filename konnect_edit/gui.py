@@ -34,20 +34,21 @@ class Window:
         self.city = self.field(5, "City", copy.city)
         self.date = self.field(6, "Date", "")
         self.venue = self.field(7, "Venue", "")
+        self.poster = self.field(8, "Poster", "", self.pick_poster)
 
         checks = tk.Frame(self.root, bg=BLACK)
-        checks.grid(row=8, column=1, sticky="w", pady=6)
+        checks.grid(row=9, column=1, sticky="w", pady=6)
         self.strobe = self.check(checks, "Strobe", True)
         self.slow = self.check(checks, "Slowdown", True)
         self.preview = self.check(checks, "Quick preview", False)
 
         self.render_button = self.button(self.root, "Render video", self.render, RED)
-        self.render_button.grid(row=9, column=0, columnspan=3, sticky="we", pady=(10, 8))
+        self.render_button.grid(row=10, column=0, columnspan=3, sticky="we", pady=(10, 8))
         self.bar = tk.Canvas(self.root, height=6, width=10, bg=FIELD, highlightthickness=0)
-        self.bar.grid(row=10, column=0, columnspan=3, sticky="we")
+        self.bar.grid(row=11, column=0, columnspan=3, sticky="we")
         self.status = tk.Label(self.root, text="Choose a track to start.", bg=BLACK, fg=WHITE,
                                font=FONT, anchor="w", width=56)
-        self.status.grid(row=11, column=0, columnspan=2, sticky="we", pady=6)
+        self.status.grid(row=12, column=0, columnspan=2, sticky="we", pady=6)
         self.folder_button = self.button(self.root, "Open folder", self.open_folder, FIELD)
 
         self.start(self.check_update)
@@ -83,6 +84,11 @@ class Window:
         if path:
             self.photos.set(path)
 
+    def pick_poster(self):
+        path = filedialog.askopenfilename(filetypes=[("Images", "*.png *.jpg *.jpeg *.webp *.bmp")])
+        if path:
+            self.poster.set(path)
+
     def start(self, job, *args):
         self.busy = True
         self.render_button.config(state="disabled")
@@ -97,12 +103,14 @@ class Window:
     def options(self):
         track = Path(self.track.get().strip().strip('"'))
         photos = self.photos.get().strip().strip('"')
+        poster = self.poster.get().strip().strip('"')
         copy = style.Copy(self.headline.get(), self.artist.get(), self.city.get(),
                           self.date.get(), self.venue.get())
         return Options(
             track=track,
             output=console.default_output(track),
             photos=Path(photos) if photos else console.default_photos(track),
+            poster=Path(poster) if poster else None,
             width=540 if self.preview.get() else 1080,
             slow=self.slow.get(),
             strobe=self.strobe.get(),
@@ -114,6 +122,9 @@ class Window:
         options = self.options()
         if not options.track.is_file():
             messagebox.showerror("Track not found", "Choose an existing audio file.")
+            return
+        if options.poster and not options.poster.is_file():
+            messagebox.showerror("Poster not found", "Choose an existing image or clear the field.")
             return
         self.folder_button.grid_remove()
         self.progress(0)
@@ -148,7 +159,7 @@ class Window:
                 self.output = value
                 self.progress(100)
                 self.status.config(text=f"Saved {value.name}")
-                self.folder_button.grid(row=11, column=2, sticky="we")
+                self.folder_button.grid(row=12, column=2, sticky="we")
             elif kind == "error":
                 self.status.config(text="Render failed.")
                 messagebox.showerror("Render failed", value[-800:])

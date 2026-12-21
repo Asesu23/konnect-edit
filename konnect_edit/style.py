@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -52,8 +53,11 @@ class Copy:
     venue: str = ""
     extra: tuple = ("LIVE",)
 
+    def artists(self):
+        return [name for name in re.split(r"\s*[,|;]\s*|\s+(?=\+)", self.artist.strip()) if name]
+
     def words(self):
-        items = [self.headline, self.artist, self.city, self.date, *self.extra]
+        items = [self.headline, *self.artists(), self.city, self.date, *self.extra]
         return [s.strip().upper() for s in items if s and s.strip()]
 
     def footer(self):

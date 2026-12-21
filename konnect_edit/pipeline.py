@@ -12,6 +12,7 @@ class Options:
     track: Path
     output: Path
     photos: Path = None
+    poster: Path = None
     width: int = 1080
     fps: int = 30
     start: float = None
@@ -30,6 +31,15 @@ class Options:
     seed: int = 7
     copy: style.Copy = field(default_factory=style.Copy)
     log: callable = print
+
+
+POSTER_NAMES = {"poster", "afisha", "афиша"}
+
+
+def split_poster(items, poster):
+    named = [p for p in items if not isinstance(p, media.Clip) and p.stem.lower() in POSTER_NAMES]
+    poster = poster or (named[0] if named else None)
+    return [p for p in items if p not in named and p != poster], poster
 
 
 def frame_size(width):
@@ -93,7 +103,9 @@ def make_edit(opt):
 
     opt.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="konnect_") as work:
-        photos = media.collect(opt.photos)
+        photos, poster = split_poster(media.collect(opt.photos), opt.poster)
+        if poster:
+            log(f"poster for the end card: {poster.name}")
         if photos:
             videos = sum(isinstance(item, media.Clip) for item in photos)
             log(f"{len(photos) - videos} photos and {videos} videos found")
@@ -101,7 +113,7 @@ def make_edit(opt):
             log("no media found, using generated flash frames (put photos or videos into the media folder)")
         wav = Path(work) / "track.wav"
         audio.write_wav(wav, tmap.render(stereo), audio.SAMPLE_RATE)
-        renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed)
+        renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed, poster)
         encoder = render.Encoder(opt.output, width, height, opt.fps, wav)
         done, step = 0, max(1, frames // 10)
         try:

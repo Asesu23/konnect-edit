@@ -13,7 +13,7 @@ Defaults are set up for the KONNECT concert teaser in Perm, but every piece of t
 - **Poster aesthetic.** Photos are turned into high-contrast flash shots with film grain and toned black and white, red or magenta. Text segments are justified rows of wide grotesque (Unbounded) mixed with italic didone (Playfair Display), with inverted bars and accent rows.
 - **Hard cuts only.** No crossfades. Colour inversion, solid colour flashes, strobe bursts and glitch bands carry the rhythm.
 - **Mega slowdown.** The audio is resampled along a speed curve (like a tape machine winding down), and the beat grid is remapped through the same curve, so the cuts stretch with the music. The video ends on a title card.
-- **Photos and clips.** Drop images or videos into a folder. Videos play as moving shots starting at random points, and run in slow motion during the slowdown. With no media it falls back to generated flash frames so you can still preview the pacing.
+- **Photos and clips.** Drop images or videos into a folder. Videos play as moving shots starting at random points, and run in slow motion during the slowdown. A poster (the Poster field, `--poster`, or a file named `poster` or `afisha` in the media folder) is shown in full on the end card. Separate several artists with commas to give each one its own line. With no media it falls back to generated flash frames so you can still preview the pacing.
 - **Desktop window.** Start the binary without arguments to pick the track and photos, edit the event text and watch the render progress.
 - **Automatic updates.** Every commit publishes a release. The binary checks for it on start, verifies the SHA-256 checksum, replaces itself and continues with the new version.
 
