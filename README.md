@@ -110,7 +110,7 @@ track ──> decode (ffmpeg) ──> onset envelope ──> tempo + beat grid
 
 `.github/workflows/release.yml` runs on every push to `main`:
 
-1. **test**: the pytest suite.
+1. **test**: the pytest suite on Linux and Windows.
 2. **build**: PyInstaller one-file binaries for Linux, Windows and macOS. Each binary is smoke tested with `--version` and `selftest`, which renders a tiny synthetic clip through the whole pipeline.
 3. **release**: publishes a GitHub Release tagged `v1.0.<run number>` with the three binaries, `SHA256SUMS.txt` and generated release notes. It is marked as the latest release.
 
