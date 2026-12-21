@@ -5,7 +5,7 @@ import traceback
 from pathlib import Path
 
 from . import __version__, audio, console, update
-from .pipeline import Options, make_edit
+from .pipeline import Options, batch, make_edit
 from .style import Copy
 
 COMMANDS = {"render", "update", "selftest"}
@@ -27,7 +27,8 @@ def build_parser():
     r.add_argument("-o", "--output", type=Path, default=None, help="output mp4 (default: output/<track>.mp4)")
     r.add_argument("--preview", action="store_true", help="render at 540x960 for quick checks")
     r.add_argument("--fps", type=int, default=30)
-    r.add_argument("--seed", type=int, default=7, help="change to get a different cut order")
+    r.add_argument("--seed", type=int, default=None, help="repeat a specific variant (default: random)")
+    r.add_argument("--count", type=int, default=1, help="number of different videos to render")
 
     c = r.add_argument_group("clip")
     c.add_argument("--start", type=float, default=None, help="clip start in seconds (default: a few bars before the drop)")
@@ -39,7 +40,7 @@ def build_parser():
     c.add_argument("--no-strobe", action="store_true", help="disable strobe bursts and flash frames")
 
     s = r.add_argument_group("slowdown")
-    s.add_argument("--no-slow", action="store_true", help="skip the slowdown section")
+    s.add_argument("--slow", action=argparse.BooleanOptionalAction, default=False, help="end with a slowdown section")
     s.add_argument("--slow-at", type=float, default=None, help="source second where the slowdown starts")
     s.add_argument("--slow-length", type=float, default=4.0, help="source seconds covered by the slowdown")
     s.add_argument("--slow-to", type=float, default=0.3, help="final playback speed (0.3 = 30%%)")
@@ -47,12 +48,12 @@ def build_parser():
 
     t = r.add_argument_group("text")
     t.add_argument("--headline", default="KONNECT")
-    t.add_argument("--artist", default="ШАЙНИ")
+    t.add_argument("--artist", default=Copy.artist)
     t.add_argument("--city", default="ПЕРМЬ")
-    t.add_argument("--date", default="")
-    t.add_argument("--venue", default="")
+    t.add_argument("--date", default=Copy.date)
+    t.add_argument("--venue", default=Copy.venue)
     t.add_argument("--words", nargs="*", default=["LIVE"], help="extra words for the type patterns")
-    t.add_argument("--card", type=float, default=2.5, help="seconds of the final title card (0 to disable)")
+    t.add_argument("--card", type=float, default=3.5, help="seconds of the final title card (0 to disable)")
     r.add_argument("--no-update-check", action="store_true", help="do not update the binary before rendering")
 
     sub.add_parser("update", help="download the latest release and replace this binary")
@@ -74,7 +75,7 @@ def options_from(args):
         pre_drop=args.pre_drop,
         bpm=args.bpm,
         beat_offset=args.beat_offset,
-        slow=not args.no_slow,
+        slow=args.slow,
         slow_at=args.slow_at,
         slow_length=args.slow_length,
         slow_to=args.slow_to,
@@ -82,7 +83,7 @@ def options_from(args):
         card=args.card,
         max_div=args.max_div,
         strobe=not args.no_strobe,
-        seed=args.seed,
+        seed=args.seed or 0,
         copy=Copy(args.headline, args.artist, args.city, args.date, args.venue, tuple(args.words)),
     )
 
@@ -93,7 +94,7 @@ def selftest():
         track = work / "click.wav"
         audio.write_wav(track, audio.click_track(138, 12.0), audio.SAMPLE_RATE)
         out = make_edit(
-            Options(track=track, output=work / "out.mp4", width=270, fps=24, start=0.0,
+            Options(track=track, output=work / "out.mp4", width=270, fps=24, start=0.0, slow=True,
                     length=10.0, slow_length=3.0, card=1.0, log=lambda *_: None)
         )
         size = out.stat().st_size
@@ -143,7 +144,8 @@ def dispatch(argv):
         print(f"track not found: {args.track}", file=sys.stderr)
         return 2
     try:
-        make_edit(options_from(args))
+        for options in batch([options_from(args)], max(1, args.count), args.seed):
+            make_edit(options)
     except (RuntimeError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

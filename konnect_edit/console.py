@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from pathlib import Path
@@ -36,6 +37,28 @@ def app_dir():
     if getattr(sys, "frozen", False):
         return Path(sys.executable).parent
     return Path.cwd()
+
+
+def settings_path():
+    base = os.environ.get("APPDATA") or Path.home() / ".config"
+    return Path(base) / "konnect-edit" / "settings.json"
+
+
+def load_settings():
+    try:
+        data = json.loads(settings_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def save_settings(data):
+    try:
+        path = settings_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def default_photos(track):

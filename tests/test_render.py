@@ -68,12 +68,31 @@ def test_poster_replaces_the_end_card(tmp_path):
     items, found = pipeline.split_poster(media.collect(tmp_path), None)
     assert items == [] and found == poster
     renderer = render.Renderer(108, 192, 30, items, style.Copy(), poster=found)
-    cut = timeline.Cut(0, 20, "card", 0, "bw", "card", False, 11, False, False, 0, 0)
+    cut = timeline.Cut(0, 90, "card", 0, "bw", "card", False, 11, False, False, 0, 0)
     renderer.frame(cut, 0)
-    red, _, blue = renderer.frame(cut, 12)[96, 54]
+    red, _, blue = renderer.frame(cut, 75)[96, 54]
     assert red > 200 and blue < 60
 
 
 def test_artists_are_split_into_separate_lines():
     copy = style.Copy(artist="Шайни, Flocka + 2 secret guests")
     assert copy.artists() == ["Шайни", "Flocka", "+ 2 secret guests"]
+
+
+@pytest.mark.parametrize("entrance", style.ENTRANCES)
+def test_poster_entrance_is_animated(tmp_path, entrance):
+    poster = tmp_path / "afisha.png"
+    Image.new("RGB", (108, 192), (255, 255, 0)).save(poster)
+    renderer = render.Renderer(108, 192, 30, [], style.Copy(), poster=poster, entrance=entrance)
+    cut = timeline.Cut(0, 90, "card", 0, "bw", "card", False, 11, False, False, 0, 0)
+    renderer.frame(cut, 0)
+    assert np.abs(renderer.frame(cut, 3).astype(int) - renderer.frame(cut, 75)).mean() > 20
+
+
+def test_batch_gives_every_video_its_own_seed_and_file(tmp_path):
+    job = pipeline.Options(track=tmp_path / "a.mp3", output=tmp_path / "a.mp4")
+    seen = []
+    for options in pipeline.batch([job], count=3, seed=10):
+        options.output.write_bytes(b"x")
+        seen.append((options.seed, options.output.name))
+    assert seen == [(10, "a.mp4"), (11, "a-2.mp4"), (12, "a-3.mp4")]

@@ -10,6 +10,10 @@ GRAIN_BANK = 6
 SLOW_CLIP_SPEED = 0.4
 
 
+def ease_out(value):
+    return 1.0 - (1.0 - min(1.0, max(0.0, value))) ** 3
+
+
 def cover(img, w, h, rng):
     zoom = rng.uniform(1.0, 1.7)
     iw, ih = img.size
@@ -54,7 +58,8 @@ class Shot:
 
 
 class Renderer:
-    def __init__(self, width, height, fps, photos, copy, seed=7, poster=None):
+    def __init__(self, width, height, fps, photos, copy, seed=7, poster=None,
+                 motion="shake", entrance="slices"):
         self.w, self.h, self.fps = width, height, fps
         self.photos = list(photos)
         self.copy = copy
@@ -65,7 +70,8 @@ class Renderer:
         self.bases = {}
         self.bases_for = None
         self.phases = {}
-        self.poster = self._poster_frame(poster) if poster else None
+        self.motion, self.entrance = motion, entrance
+        self.poster = self._poster_layers(poster) if poster else None
         self.poster_start = None
         half = ((height + 1) // 2, (width + 1) // 2)
         self.grain = [
@@ -87,23 +93,62 @@ class Renderer:
         self.last_photo = self.deck.pop()
         return self.photos[self.last_photo]
 
-    def _poster_frame(self, path):
+    def _poster_layers(self, path):
         with Image.open(path) as source:
             img = ImageOps.exif_transpose(source).convert("RGB")
         back = ImageOps.fit(img, (self.w, self.h)).filter(ImageFilter.GaussianBlur(self.w // 30))
         back = back.point(lambda value: value * 2 // 5)
-        front = ImageOps.contain(img, (self.w, self.h), Image.LANCZOS)
-        back.paste(front, ((self.w - front.width) // 2, (self.h - front.height) // 2))
-        return back
+        return back, ImageOps.contain(img, (self.w, self.h), Image.LANCZOS)
+
+    def _assemble(self, canvas, layer, x, y, t):
+        columns = self.entrance == "columns"
+        count = 8 if columns else 14
+        size = layer.width if columns else layer.height
+        for j in range(count):
+            q = ease_out((t - 0.3 * j / count) / 0.5)
+            a, b = size * j // count, size * (j + 1) // count
+            if q <= 0 or b <= a:
+                continue
+            shift = int((1 - q) * (self.h if columns else self.w)) * (1 if j % 2 else -1)
+            if columns:
+                canvas.paste(layer.crop((a, 0, b, layer.height)), (x + a, y + shift))
+            else:
+                canvas.paste(layer.crop((0, a, layer.width, b)), (x + shift, y + a))
 
     def _poster_card(self, cut, i, rng):
         if self.poster_start is None:
             self.poster_start = (cut.start, i)
         if self.poster_start == (cut.start, i):
             return self._finish(self._solid(style.WHITE), rng, 0.3)
-        age = cut.start + i - sum(self.poster_start)
-        img = self.poster if age >= 8 else self._zoom(self.poster, 1.0 + 0.08 * (1 - age / 8))
-        return self._finish(np.asarray(img), rng, 0.2)
+        t = (cut.start + i - sum(self.poster_start)) / self.fps
+        back, front = self.poster
+        canvas = Image.blend(Image.new("RGB", back.size), back, ease_out(t / 0.4))
+        scale = 0.93 + 0.07 * ease_out(t / 3.0)
+        if self.entrance == "slam":
+            scale *= 1.0 + 0.9 * (1 - ease_out(t / 0.55))
+        layer = front.resize((round(front.width * scale), round(front.height * scale)), Image.BILINEAR)
+        x, y = (self.w - layer.width) // 2, (self.h - layer.height) // 2
+        if self.entrance == "slam":
+            placed = canvas.copy()
+            placed.paste(layer, (x, y))
+            canvas = Image.blend(canvas, placed, ease_out(t / 0.3))
+        else:
+            self._assemble(canvas, layer, x, y, t)
+        arr = np.array(canvas)
+        split = int(self.w / 30 * (1 - ease_out(t / 0.9)))
+        if split:
+            arr[..., 0] = np.roll(arr[..., 0], split, axis=1)
+            arr[..., 2] = np.roll(arr[..., 2], -split, axis=1)
+        flash = 1 - (t - 0.75) / 0.25 if t >= 0.75 else 0.0
+        sweep = (t - 1.1) / 0.8
+        if flash > 0:
+            arr = np.minimum(arr + int(110 * flash), 255).astype(np.uint8)
+        if 0 < sweep < 1:
+            yy, xx = np.ogrid[0:self.h, 0:self.w]
+            distance = np.abs(xx + yy * 0.35 - (sweep * (self.w + self.h * 0.35 + self.w) - self.w / 2))
+            light = (np.clip(1 - distance / (self.w * 0.18), 0, 1) * 90).astype(np.uint16)
+            arr = np.minimum(arr + light[..., None], 255).astype(np.uint8)
+        return self._finish(arr, rng, 0.2)
 
     def _clip_frames(self, clip, cut, cut_rng):
         speed = SLOW_CLIP_SPEED if cut.slow else 1.0
@@ -221,13 +266,17 @@ class Renderer:
         p = (i + 1) / n
         if cut.slow:
             img = self._zoom(img, 1.0 + 0.24 * p ** 1.3)
+        elif cut.kind == "photo" and self.motion == "punch":
+            img = self._zoom(img, 1.0 + 0.2 * (1 - p) ** 2)
+        elif cut.kind == "photo" and self.motion == "push":
+            img = self._zoom(img, 1.0 + 0.14 * p)
         arr = np.asarray(img)
         if cut.slow:
             arr = self._split(arr, 2 + int(26 * p))
         elif cut.kind == "photo":
             if i == 0:
                 arr = np.minimum(arr.astype(np.uint16) * 7 // 4, 255).astype(np.uint8)
-            else:
+            elif self.motion == "shake":
                 dx, dy = (int(v) for v in rng.integers(-10, 11, 2))
                 arr = np.roll(arr, (dy, dx), axis=(0, 1))
         if cut.hot and i > 0 and cut.kind in ("photo", "text"):

@@ -46,7 +46,7 @@ def divisions(energy, bar_pos, max_div):
 
 def build(beats, energies, duration, fps, slow_start=None, card_seconds=2.5, seed=7,
           max_div=4, strobe=True, text_layouts=("stack", "mix", "stack", "mix", "vertical"),
-          tints=("bw", "bw", "red", "magenta", "red"), pair_count=8, card_pairs=(0, 2, 1, 3)):
+          tints=("bw", "bw", "red", "magenta", "red"), pairs=tuple(range(8)), card_pairs=(0, 2, 1, 3)):
     rng = random.Random(seed)
     total = int(math.ceil(duration * fps))
     card_start = total - int(round(card_seconds * fps)) if card_seconds > 0 else total
@@ -116,9 +116,9 @@ def build(beats, energies, duration, fps, slow_start=None, card_seconds=2.5, see
         else:
             kind = "photo" if toggle % 2 == 0 else "text"
             toggle += 1
-            pair = rng.randrange(pair_count)
+            pair = rng.choice(pairs)
             if pair == last_pair:
-                pair = (pair + 1) % pair_count
+                pair = next((p for p in pairs if p != last_pair), pair)
             last_pair = pair
             tint = rng.choice(tints)
             layout = rng.choice(text_layouts)

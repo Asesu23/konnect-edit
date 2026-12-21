@@ -2,7 +2,7 @@
 
 Beat-synced vertical video generator for TikTok. Feed it a track and a folder of party photos and videos, get back a 1080x1920 teaser cut in the style of an underground rave poster: strobing red, neon magenta, black and white, grainy flash photography, giant repeating type, hard cuts locked to the beat and a heavy tape-style slowdown at the end.
 
-Defaults are set up for the KONNECT concert teaser in Perm, but every piece of text is configurable.
+Defaults are set up for the KONNECT concert teaser in Perm on 22.01, but every piece of text is configurable.
 
 > **Photosensitivity warning:** the output contains rapid flashing and strobing. Use `--no-strobe` to tone it down.
 
@@ -12,9 +12,9 @@ Defaults are set up for the KONNECT concert teaser in Perm, but every piece of t
 - **Cuts strictly on the beat.** Cut density follows the energy of the music: one cut per beat in quiet parts, up to four per beat in fills before a downbeat.
 - **Poster aesthetic.** Photos are turned into high-contrast flash shots with film grain and toned black and white, red or magenta. Text segments are justified rows of wide grotesque (Unbounded) mixed with italic didone (Playfair Display), with inverted bars and accent rows.
 - **Hard cuts only.** No crossfades. Colour inversion, solid colour flashes, strobe bursts and glitch bands carry the rhythm.
-- **Mega slowdown.** The audio is resampled along a speed curve (like a tape machine winding down), and the beat grid is remapped through the same curve, so the cuts stretch with the music. The video ends on a title card.
+- **Optional mega slowdown.** When enabled, the audio is resampled along a speed curve (like a tape machine winding down), and the beat grid is remapped through the same curve, so the cuts stretch with the music. The video ends on a title card.\n- **Unique variants.** Every render picks a random seed that changes the cut order, colour palette, text layouts, photo motion and poster entrance. Render several videos in one run, and existing files are never overwritten.\n- **Animated poster.** The poster assembles from sliding strips or columns, or slams into frame, followed by a flash, a light sweep and a slow push-in.
 - **Photos and clips.** Drop images or videos into a folder. Videos play as moving shots starting at random points, and run in slow motion during the slowdown. A poster (the Poster field, `--poster`, or a file named `poster` or `afisha` in the media folder) is shown in full on the end card. Separate several artists with commas to give each one its own line. With no media it falls back to generated flash frames so you can still preview the pacing.
-- **Desktop window.** Start the binary without arguments to pick the track and photos, edit the event text and watch the render progress.
+- **Desktop window.** Start the binary without arguments to pick one or more tracks and the media folder, set the number of videos, edit the event text and watch the render progress. The last used settings are remembered.
 - **Automatic updates.** Every commit publishes a release. The binary checks for it on start, verifies the SHA-256 checksum, replaces itself and continues with the new version.
 
 ## Quick start
@@ -53,7 +53,8 @@ python main.py track.mp3 --start 10.4 --length 20
 python main.py track.mp3 --slow-at 31.0 --slow-to 0.25 --slow-ramp 2.5
 python main.py track.mp3 --headline KONNECT --artist "ШАЙНИ" --city "ПЕРМЬ" --words LIVE TICKETS
 python main.py track.mp3 --bpm 138 --beat-offset 0.02
-python main.py track.mp3 --no-slow --no-strobe --seed 12
+python main.py track.mp3 --slow --no-strobe --seed 12
+python main.py track.mp3 --count 5
 ```
 
 | Option | Default | Meaning |
@@ -61,22 +62,23 @@ python main.py track.mp3 --no-slow --no-strobe --seed 12
 | `-p, --photos` | `media` | Folder with photos and video clips |
 | `-o, --output` | `output/<track>.mp4` | Output file |
 | `--preview` | off | Render at 540x960 |
-| `--seed` | 7 | Different seed, different cut order and colours |
+| `--seed` | random | Repeat a specific variant, the seed is printed during rendering |
+| `--count` | 1 | Number of different videos to render |
 | `--start` | auto | Clip start in seconds, snapped to the beat grid. Auto picks a few bars before the loudest entry of the track |
 | `--length` | 24 | Seconds of the source track to use |
 | `--pre-drop` | 4 | Build-up kept before the drop in auto mode |
 | `--bpm`, `--beat-offset` | auto | Override the detected tempo or nudge the grid |
 | `--max-div` | 4 | Maximum cuts per beat (1, 2 or 4) |
 | `--no-strobe` | off | Disable strobe bursts and flash frames |
-| `--no-slow` | off | Skip the slowdown |
+| `--slow` | off | End with a slowdown section |
 | `--slow-at` | end minus `--slow-length` | Source second where the slowdown begins |
 | `--slow-length` | 4 | Source seconds covered by the slowdown |
 | `--slow-to` | 0.3 | Final playback speed |
 | `--slow-ramp` | 2 | Seconds the speed takes to fall |
-| `--headline`, `--artist`, `--city` | KONNECT, ШАЙНИ, ПЕРМЬ | Main text |
-| `--date`, `--venue` | empty | Shown in the patterns and on the title card |
+| `--headline`, `--artist`, `--city` | KONNECT, ШАЙНИ, FLOCKA + 2 SECRET GUESTS, ПЕРМЬ | Main text |
+| `--date`, `--venue` | 22.01, CONCERT HALL "СВОБОДА" | Shown in the patterns and on the title card |
 | `--words` | LIVE | Extra words for the type patterns |
-| `--card` | 2.5 | Seconds of the final title card, 0 disables it |
+| `--card` | 3.5 | Seconds of the final title card, 0 disables it |
 
 ## How it works
 

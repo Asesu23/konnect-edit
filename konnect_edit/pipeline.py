@@ -1,5 +1,6 @@
+import random
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -20,12 +21,12 @@ class Options:
     pre_drop: float = 4.0
     bpm: float = None
     beat_offset: float = 0.0
-    slow: bool = True
+    slow: bool = False
     slow_at: float = None
     slow_length: float = 4.0
     slow_to: float = 0.3
     slow_ramp: float = 2.0
-    card: float = 2.5
+    card: float = 3.5
     max_div: int = 4
     strobe: bool = True
     seed: int = 7
@@ -40,6 +41,21 @@ def split_poster(items, poster):
     named = [p for p in items if not isinstance(p, media.Clip) and p.stem.lower() in POSTER_NAMES]
     poster = poster or (named[0] if named else None)
     return [p for p in items if p not in named and p != poster], poster
+
+
+def free_path(path):
+    candidate, number = path, 2
+    while candidate.exists():
+        candidate = path.with_name(f"{path.stem}-{number}{path.suffix}")
+        number += 1
+    return candidate
+
+
+def batch(jobs, count=1, seed=None):
+    if seed is None:
+        seed = random.randrange(1 << 20)
+    for number, job in enumerate(job for job in jobs for _ in range(count)):
+        yield replace(job, seed=seed + number, output=free_path(job.output))
 
 
 def frame_size(width):
@@ -92,12 +108,17 @@ def make_edit(opt):
     beats_src = grid.beats(start - 1e-3, end)
     energies = audio.beat_energy(mono, rate, beats_src, grid.period)
     beats_out = np.maximum(tmap.output_time(beats_src), 0.0)
+    look = style.LOOKS[opt.seed % len(style.LOOKS)]
+    motion = style.MOTIONS[opt.seed % len(style.MOTIONS)]
+    entrance = style.ENTRANCES[opt.seed // 2 % len(style.ENTRANCES)]
     cuts = timeline.build(
         beats_out, energies, tmap.duration, opt.fps,
         slow_start=tmap.slow_out_start, card_seconds=opt.card, seed=opt.seed,
         max_div=opt.max_div, strobe=opt.strobe,
+        tints=look.tints, pairs=look.pairs, text_layouts=look.layouts,
     )
     frames = cuts[-1].end
+    log(f"seed {opt.seed}, {look.name} look, {motion} motion, {entrance} poster entrance")
     slow_note = f", slowdown from {slow_from:.2f}s to x{opt.slow_to}" if slow_from is not None else ""
     log(f"{len(cuts)} cuts, {frames} frames, {tmap.duration:.1f}s{slow_note}")
 
@@ -113,7 +134,7 @@ def make_edit(opt):
             log("no media found, using generated flash frames (put photos or videos into the media folder)")
         wav = Path(work) / "track.wav"
         audio.write_wav(wav, tmap.render(stereo), audio.SAMPLE_RATE)
-        renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed, poster)
+        renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed, poster, motion, entrance)
         encoder = render.Encoder(opt.output, width, height, opt.fps, wav)
         done, step = 0, max(1, frames // 10)
         try:
