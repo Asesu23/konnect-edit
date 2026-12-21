@@ -6,7 +6,7 @@ from . import style
 
 MARGIN = 36
 GAP = 14
-FOOTER_MAX = 150
+FOOTER_MAX = 120
 
 
 @lru_cache(maxsize=256)
@@ -70,7 +70,7 @@ def draw_columns(canvas, cols, x, bg, fg, accent):
 
 def stack(w, h, words, pair, rng, mixed):
     bg, fg = pair
-    faces = ("sans", "serif", "narrow") if mixed else ("sans", "serif")
+    faces = ("sans", "serif")
     start = int(rng.integers(0, 2))
     word = pick(rng, words)
     rows, total, i = [], 0, 0
@@ -89,7 +89,7 @@ def stack(w, h, words, pair, rng, mixed):
 
 def vertical(w, h, words, pair, rng):
     bg, fg = pair
-    faces = ("sans", "serif", "slant")
+    faces = ("sans", "serif")
     start = int(rng.integers(0, 2))
     word = pick(rng, words)
     cols, total, i = [], 0, 0
@@ -108,14 +108,14 @@ def card(w, h, copy, pair):
     bg, fg = pair
     lines = [(copy.headline.upper(), "sans"), *((a.upper(), "serif") for a in copy.artists()), (copy.city.upper(), "sans")]
     lines = [(t, f) for t, f in lines if t.strip()] or [("KONNECT", "sans")]
-    footer = copy.footer()
-    footer_mask = None
-    if footer:
-        footer_mask = word_mask(footer, "narrow", w - 2 * MARGIN)
-        if footer_mask.height > FOOTER_MAX:
-            scale = FOOTER_MAX / footer_mask.height
-            footer_mask = footer_mask.resize((max(1, int(footer_mask.width * scale)), FOOTER_MAX), Image.LANCZOS)
-    reserve = (footer_mask.height + GAP * 3) if footer_mask else 0
+    footer = []
+    for text in copy.footer():
+        mask = word_mask(text, "sans", w - 2 * MARGIN)
+        if mask.height > FOOTER_MAX:
+            scale = FOOTER_MAX / mask.height
+            mask = mask.resize((max(1, int(mask.width * scale)), FOOTER_MAX), Image.LANCZOS)
+        footer.append(mask)
+    reserve = sum(mask.height + GAP for mask in footer) + GAP * 2 if footer else 0
     available = h - 2 * MARGIN - reserve
     rows, total, i = [], 0, 0
     while i < 60:
@@ -130,25 +130,27 @@ def card(w, h, copy, pair):
     y0 = max(MARGIN, (h - block) // 2)
     canvas = Image.new("RGB", (w, h), bg)
     draw_rows(canvas, rows, y0, bg, fg, accent_for(bg, fg))
-    if footer_mask:
-        x = (w - footer_mask.width) // 2
-        y = y0 + total + GAP * 2
-        canvas.paste(fg, (x, y, x + footer_mask.width, y + footer_mask.height), footer_mask)
+    y = y0 + total + GAP * 2
+    for mask in footer:
+        x = (w - mask.width) // 2
+        canvas.paste(fg, (x, y, x + mask.width, y + mask.height), mask)
+        y += mask.height + GAP
     return canvas
 
 
 def giant(w, h, word, pair):
     bg, fg = pair
-    parts = word.split() or [word]
-    if len(parts) == 1:
-        parts = parts * 3
-    height = (h - 2 * MARGIN - GAP * (len(parts) - 1)) // len(parts)
+    mask = word_mask(word, "sans", h - 2 * MARGIN).rotate(90, expand=True)
+    limit = w - 2 * MARGIN
+    if mask.width > limit:
+        mask = mask.resize((limit, max(1, round(mask.height * limit / mask.width))), Image.LANCZOS)
+    count = max(1, (limit + GAP) // (mask.width + GAP))
+    x = (w - count * mask.width - (count - 1) * GAP) // 2
+    y = (h - mask.height) // 2
     canvas = Image.new("RGB", (w, h), bg)
-    y = MARGIN
-    for part in parts:
-        mask = word_mask(part, "narrow", w - 2 * MARGIN).resize((w - 2 * MARGIN, height), Image.LANCZOS)
-        canvas.paste(fg, (MARGIN, y, w - MARGIN, y + height), mask)
-        y += height + GAP
+    for _ in range(count):
+        canvas.paste(fg, (x, y, x + mask.width, y + mask.height), mask)
+        x += mask.width + GAP
     return canvas
 
 

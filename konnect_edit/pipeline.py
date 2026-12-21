@@ -117,7 +117,8 @@ def make_edit(opt):
             log("no media found, using generated flash frames (put photos or videos into the media folder)")
         wav = Path(work) / "track.wav"
         audio.write_wav(wav, audio.excerpt(stereo, audio.SAMPLE_RATE, start, end), audio.SAMPLE_RATE)
-        renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed, poster)
+        renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed, poster,
+                                   style.ENTRANCES[opt.seed % len(style.ENTRANCES)])
         encoder = render.Encoder(opt.output, width, height, opt.fps, wav)
         done, step = 0, max(1, frames // 10)
         try:

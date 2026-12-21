@@ -10,10 +10,10 @@ Defaults are set up for the KONNECT concert teaser in Perm on 22.01, but every p
 
 - **Beat detection without heavy dependencies.** Spectral flux onset detection, tempo estimation by autocorrelation and a drift-free beat grid fit, all in plain NumPy.
 - **Cuts strictly on the beat.** Cut density follows the energy of the music: one cut per beat in quiet parts, up to four per beat in fills before a downbeat.
-- **Poster aesthetic.** Photos are turned into raw flash shots with film grain, in black and white, red or magenta. Type segments repeat justified rows of wide grotesque (Unbounded), high contrast italic serif (Playfair Display) and ultra condensed type (Sofia Sans Extra Condensed), or stretch a single word over the whole frame.
+- **Poster aesthetic.** Photos are turned into raw flash shots with film grain, in black and white, red or magenta. Type segments repeat justified rows of a wide grotesque (Unbounded) mixed with a classic serif (PT Serif), or run a single word vertically across the frame.
 - **Hard cuts only.** No crossfades or eased motion. Colour inversion, solid colour flashes, flickering full-frame words, jump-cut punch-ins and short glitch hits carry the rhythm.
 - **Unique variants.** Every render picks a random seed that changes the cut order, colours, text layouts and photo order. Render several videos in one run, and existing files are never overwritten.
-- **Poster finale.** Close-ups of the poster cut on the beat, then the full poster slams in over a repeating type pattern that changes colour on every beat.
+- **Poster reveal.** The poster flies in as a 3D card with motion blur, a light sweep, a soft shadow and a pulse on every beat.
 - **Photos and clips.** Drop images or videos into a folder. Videos play as moving shots starting at random points. A poster (the Poster field, `--poster`, or a file named `poster` or `afisha` in the media folder) is shown in full on the end card. Separate several artists with commas to give each one its own line. With no media it falls back to generated flash frames so you can still preview the pacing.
 - **Desktop window.** Start the binary without arguments to pick one or more tracks and the media folder, set the number of videos, edit the event text and watch the render progress. The last used settings are remembered.
 - **Automatic updates.** Every commit publishes a release. The binary checks for it on start, verifies the SHA-256 checksum, replaces itself and continues with the new version.
@@ -94,7 +94,7 @@ track ──> decode (ffmpeg) ──> onset envelope ──> tempo + beat grid
 | `konnect_edit/typeset.py` | Justified type patterns and the title card |
 | `konnect_edit/render.py` | Photo treatment, grain, flashes, ffmpeg encoder |
 | `konnect_edit/effects.py` | Punch-in zoom, chromatic aberration, glitch bands |
-| `konnect_edit/poster.py` | Poster finale |
+| `konnect_edit/poster.py` | Animated poster reveal |
 | `konnect_edit/pipeline.py` | Ties the steps together |
 | `konnect_edit/gui.py` | Desktop window (Tkinter) |
 | `konnect_edit/console.py` | Double-click handling and default paths |
@@ -132,4 +132,4 @@ python main.py selftest
 
 ## Credits
 
-Fonts are bundled under the SIL Open Font License: [Unbounded](https://fonts.google.com/specimen/Unbounded), [Playfair Display](https://fonts.google.com/specimen/Playfair+Display) and [Sofia Sans Extra Condensed](https://fonts.google.com/specimen/Sofia+Sans+Extra+Condensed). License texts are in `konnect_edit/assets/fonts`.
+Fonts are bundled under the SIL Open Font License: [Unbounded](https://fonts.google.com/specimen/Unbounded) and [PT Serif](https://fonts.google.com/specimen/PT+Serif). License texts are in `konnect_edit/assets/fonts`.

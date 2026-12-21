@@ -79,13 +79,14 @@ def test_artists_are_split_into_separate_lines():
     assert copy.artists() == ["Шайни", "Flocka", "+ 2 secret guests"]
 
 
-def test_poster_finale_cuts_from_close_ups_to_the_full_poster(tmp_path):
+@pytest.mark.parametrize("entrance", style.ENTRANCES)
+def test_poster_entrance_is_animated(tmp_path, entrance):
     poster = tmp_path / "afisha.png"
     Image.new("RGB", (108, 192), (255, 255, 0)).save(poster)
-    renderer = render.Renderer(108, 192, 30, [], style.Copy(), poster=poster)
+    renderer = render.Renderer(108, 192, 30, [], style.Copy(), poster=poster, entrance=entrance)
     cut = timeline.Cut(0, 90, "card", 0, "bw", "card", False, 11, False, 0, 0)
-    close_up = renderer.frame(cut, 0).astype(int)
-    assert np.abs(close_up - renderer.frame(cut, 75)).mean() > 20
+    renderer.frame(cut, 0)
+    assert np.abs(renderer.frame(cut, 3).astype(int) - renderer.frame(cut, 75)).mean() > 20
 
 
 def test_strobe_frames_keep_type_on_screen(renderer):

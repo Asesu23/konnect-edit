@@ -58,7 +58,7 @@ class Shot:
 
 
 class Renderer:
-    def __init__(self, width, height, fps, photos, copy, seed=7, poster=None):
+    def __init__(self, width, height, fps, photos, copy, seed=7, poster=None, entrance="swing"):
         self.w, self.h, self.fps = width, height, fps
         self.photos = list(photos)
         self.copy = copy
@@ -69,7 +69,10 @@ class Renderer:
         self.bases = {}
         self.bases_for = None
         self.phases = {}
-        self.poster = PosterScene(poster, width, height, fps, self.words, seed) if poster else None
+        self.poster = None
+        if poster:
+            accent = (style.RED, style.MAGENTA)[seed % 2]
+            self.poster = PosterScene(poster, width, height, fps, self._backdrop(), accent, entrance)
         half = ((height + 1) // 2, (width + 1) // 2)
         self.grain = [
             np.clip(self.rng.standard_normal(half) * GRAIN_SIGMA, -127, 127).astype(np.int8)
@@ -89,6 +92,20 @@ class Renderer:
                 self.deck[0], self.deck[-1] = self.deck[-1], self.deck[0]
         self.last_photo = self.deck.pop()
         return self.photos[self.last_photo]
+
+    def _backdrop(self):
+        for item in self.photos:
+            if isinstance(item, media.Clip):
+                frames = media.read_frames(item, item.duration / 2, 1, self.w, self.h, self.fps)
+                if frames:
+                    return frames[0]
+                continue
+            try:
+                with Image.open(item) as source:
+                    return ImageOps.exif_transpose(source).convert("L")
+            except OSError:
+                continue
+        return None
 
     def _clip_frames(self, clip, cut, cut_rng):
         spare = clip.duration - cut.length / self.fps - 0.1
@@ -171,12 +188,12 @@ class Renderer:
     def frame(self, cut, i):
         n = cut.length
         rng = np.random.default_rng((cut.seed, i))
-        if cut.kind != "blank" and i < cut.flash:
-            return self._finish(self._solid(style.FLASH[cut.flash_color % len(style.FLASH)]), rng, 0.3)
         if cut.kind == "card" and self.poster:
             return self._finish(self.poster.frame(cut, i), rng, 0.25)
         if cut.kind == "blank":
             return self._finish(self._solid(style.BLACK), rng, 0.3)
+        if i < cut.flash:
+            return self._finish(self._solid(style.FLASH[cut.flash_color % len(style.FLASH)]), rng, 0.3)
         if cut.kind == "strobe":
             if self.bases_for != cut.start:
                 self.bases = {}

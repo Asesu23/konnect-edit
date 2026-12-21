@@ -30,15 +30,15 @@ TINTS = {
 TINT_CYCLE = ("bw", "red", "bw", "magenta", "red")
 LAYOUTS = ("stack", "mix", "giant", "stack", "vertical")
 
+ENTRANCES = ("swing", "rise", "spin")
+
 FLASH = (WHITE, RED, MAGENTA)
 STROBE = ((BLACK, RED), (WHITE, BLACK), (BLACK, MAGENTA), (RED, BLACK), (BLACK, WHITE), (MAGENTA, BLACK))
 
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 FACES = {
     "sans": ("Unbounded-Variable.ttf", 900),
-    "serif": ("PlayfairDisplay-Italic-Variable.ttf", 900),
-    "narrow": ("SofiaSansExtraCondensed-Variable.ttf", 900),
-    "slant": ("SofiaSansExtraCondensed-Italic-Variable.ttf", 900),
+    "serif": ("PT_Serif-Web-Bold.ttf", None),
 }
 
 
@@ -46,7 +46,8 @@ FACES = {
 def font(face, size):
     name, weight = FACES[face]
     loaded = ImageFont.truetype(str(FONT_DIR / name), size)
-    loaded.set_variation_by_axes([weight])
+    if weight:
+        loaded.set_variation_by_axes([weight])
     return loaded
 
 
@@ -67,5 +68,4 @@ class Copy:
         return [s.strip().upper() for s in items if s and s.strip()]
 
     def footer(self):
-        parts = [p.strip().upper() for p in (self.date, self.venue) if p and p.strip()]
-        return "  ".join(parts)
+        return [p.strip().upper() for p in (self.date, self.venue) if p and p.strip()]

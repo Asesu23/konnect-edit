@@ -2,6 +2,10 @@ import numpy as np
 from PIL import Image
 
 
+def ease_out(value):
+    return 1.0 - (1.0 - min(1.0, max(0.0, value))) ** 3
+
+
 def zoom(img, factor, dx=0.0, dy=0.0):
     w, h = img.size
     cw, ch = w / factor, h / factor
