@@ -71,14 +71,14 @@ def draw_columns(canvas, cols, x, bg, fg, accent):
 
 def stack(w, h, words, pair, rng, mixed):
     bg, fg = pair
-    faces = ("sans", "narrow")
+    faces = ("sans", "serif", "narrow") if mixed else ("sans", "serif")
     start = int(rng.integers(0, 2))
     word = pick(rng, words)
     rows, total, i = [], 0, 0
     while total < h + 400:
         if mixed:
             word = pick(rng, words)
-        mask = word_mask(word, faces[(start + i) % 2], w - 2 * MARGIN)
+        mask = word_mask(word, faces[(start + i) % len(faces)], w - 2 * MARGIN)
         rows.append(mask)
         total += mask.height + GAP
         i += 1
@@ -90,12 +90,12 @@ def stack(w, h, words, pair, rng, mixed):
 
 def vertical(w, h, words, pair, rng):
     bg, fg = pair
-    faces = ("sans", "slant")
+    faces = ("sans", "serif", "slant")
     start = int(rng.integers(0, 2))
     word = pick(rng, words)
     cols, total, i = [], 0, 0
     while total < w + 400:
-        mask = word_mask(word, faces[(start + i) % 2], h - 2 * MARGIN).rotate(90, expand=True)
+        mask = word_mask(word, faces[(start + i) % len(faces)], h - 2 * MARGIN).rotate(90, expand=True)
         cols.append(mask)
         total += mask.width + GAP
         i += 1
@@ -107,7 +107,7 @@ def vertical(w, h, words, pair, rng):
 
 def card(w, h, copy, pair):
     bg, fg = pair
-    lines = [(copy.headline.upper(), "sans"), *((a.upper(), "narrow") for a in copy.artists()), (copy.city.upper(), "sans")]
+    lines = [(copy.headline.upper(), "sans"), *((a.upper(), "serif") for a in copy.artists()), (copy.city.upper(), "sans")]
     lines = [(t, f) for t, f in lines if t.strip()] or [("KONNECT", "sans")]
     footer = copy.footer()
     footer_mask = None

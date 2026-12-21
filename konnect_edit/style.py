@@ -38,9 +38,9 @@ class Look:
 
 LOOKS = (
     Look("classic", TINT_POOL, tuple(range(len(PAIRS))), ("stack", "mix", "stack", "mix", "vertical")),
-    Look("blood", ("red", "red", "bw"), (0, 2, 3, 6, 7), ("stack", "stack", "mix")),
-    Look("neon", ("magenta", "magenta", "bw"), (0, 4, 5, 1), ("mix", "vertical")),
-    Look("mono", ("bw",), (0, 1, 0, 1, 3), ("vertical", "stack", "mix")),
+    Look("blood", ("red", "red", "bw", "magenta"), (0, 2, 3, 6, 7), ("stack", "stack", "mix")),
+    Look("neon", ("magenta", "magenta", "bw", "red"), (0, 4, 5, 1), ("mix", "vertical")),
+    Look("mono", ("bw", "bw", "bw", "red"), (0, 1, 0, 1, 3, 2), ("vertical", "stack", "mix")),
 )
 MOTIONS = ("shake", "punch", "push")
 ENTRANCES = ("swing", "rise", "spin")
@@ -48,6 +48,7 @@ ENTRANCES = ("swing", "rise", "spin")
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 FACES = {
     "sans": ("Unbounded-Variable.ttf", 900),
+    "serif": ("PlayfairDisplay-Italic-Variable.ttf", 900),
     "narrow": ("SofiaSansExtraCondensed-Variable.ttf", 900),
     "slant": ("SofiaSansExtraCondensed-Italic-Variable.ttf", 900),
 }

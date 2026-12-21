@@ -29,6 +29,27 @@ def aberration(img, amount):
     return Image.merge("RGB", (zoom(r, 1.0 + amount), zoom(g, 1.0 + amount / 2), b))
 
 
+def split(img, offset):
+    arr = np.asarray(img)
+    lum = arr.max(axis=2)
+    red = np.zeros_like(arr)
+    pink = np.zeros_like(arr)
+    red[:, offset:, 0] = lum[:, :-offset]
+    pink[:, :-offset, 0] = lum[:, offset:]
+    pink[:, :-offset, 2] = (lum[:, offset:].astype(np.uint16) * 4 // 5).astype(np.uint8)
+    return Image.fromarray(np.maximum(arr, np.maximum(red, pink)))
+
+
+def glitch(arr, rng):
+    out = np.array(arr)
+    h, w = out.shape[:2]
+    for _ in range(int(rng.integers(2, 5))):
+        band = int(rng.integers(h // 40, h // 8))
+        y = int(rng.integers(0, h - band))
+        out[y:y + band] = np.roll(out[y:y + band], int(rng.integers(-w // 8, w // 8)), axis=1)
+    return out
+
+
 def bloom(img, strength):
     small = img.resize((max(1, img.width // 8), max(1, img.height // 8)), Image.BILINEAR)
     glow = small.point(lambda v: max(0, v - 150) * 2).filter(ImageFilter.GaussianBlur(small.width / 30))

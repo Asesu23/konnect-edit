@@ -201,7 +201,7 @@ class Renderer:
         punch = 1.0 - effects.ease_out(since / (self.fps * 0.2))
         if cut.slow:
             img = effects.zoom(img, 1.0 + 0.24 * p ** 1.3)
-            img = effects.aberration(img, 0.004 + 0.02 * p)
+            img = effects.split(img, max(1, round((2 + 26 * p) * self.w / 1080)))
         elif cut.kind == "text":
             img = effects.zoom(img, 1.0 + 0.1 * punch + 0.03 * p)
         elif self.motion == "punch":
@@ -218,9 +218,16 @@ class Renderer:
             img = effects.zoom_blur(img, 0.13 * punch)
             img = effects.aberration(img, 0.018 * punch)
         arr = np.asarray(img)
-        if cut.kind == "photo" and since == 0 and not cut.slow:
-            arr = np.minimum(arr.astype(np.uint16) * 3 // 2, 255).astype(np.uint8)
-        return self._finish(arr, rng, 0.8 if cut.kind == "photo" else 0.35)
+        if cut.kind == "photo" and not cut.slow:
+            if since == 0:
+                arr = np.minimum(arr.astype(np.uint16) * 7 // 4, 255).astype(np.uint8)
+            else:
+                jitter = max(1, round(self.w * 10 / 1080))
+                dx, dy = (int(v) for v in rng.integers(-jitter, jitter + 1, 2))
+                arr = np.roll(arr, (dy, dx), axis=(0, 1))
+        if cut.hot and i > 0 and cut.kind in ("photo", "text"):
+            arr = effects.glitch(arr, rng)
+        return self._finish(arr, rng, 1.0 if cut.kind == "photo" else 0.4)
 
 
 class Encoder:
