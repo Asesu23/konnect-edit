@@ -75,7 +75,7 @@ python main.py track.mp3 --count 5
 | `--slow-length` | 4 | Source seconds covered by the slowdown |
 | `--slow-to` | 0.3 | Final playback speed |
 | `--slow-ramp` | 2 | Seconds the speed takes to fall |
-| `--headline`, `--artist`, `--city` | KONNECT, ШАЙНИ, FLOCKA + 2 SECRET GUESTS, ПЕРМЬ | Main text |
+| `--headline`, `--artist`, `--city` | KONNECT, ШАЙНИ, FLOCKAA + 2 SECRET GUESTS, ПЕРМЬ | Main text |
 | `--date`, `--venue` | 22.01, CONCERT HALL "СВОБОДА" | Shown in the patterns and on the title card |
 | `--words` | LIVE | Extra words for the type patterns |
 | `--card` | 4 | Seconds of the final title card, 0 disables it |

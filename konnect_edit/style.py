@@ -64,7 +64,7 @@ def font(face, size):
 @dataclass
 class Copy:
     headline: str = "KONNECT"
-    artist: str = "ШАЙНИ, FLOCKA + 2 SECRET GUESTS"
+    artist: str = "ШАЙНИ, FLOCKAA + 2 SECRET GUESTS"
     city: str = "ПЕРМЬ"
     date: str = "22.01"
     venue: str = 'CONCERT HALL "СВОБОДА"'
