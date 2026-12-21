@@ -1,13 +1,15 @@
 import argparse
 import sys
 import tempfile
+import traceback
 from pathlib import Path
 
-from . import __version__, audio, update
+from . import __version__, audio, console, update
 from .pipeline import Options, make_edit
 from .style import Copy
 
 COMMANDS = {"render", "update", "selftest"}
+GLOBAL_FLAGS = {"-h", "--help", "--version"}
 
 
 def build_parser():
@@ -50,7 +52,7 @@ def build_parser():
     t.add_argument("--venue", default="")
     t.add_argument("--words", nargs="*", default=["LIVE"], help="extra words for the type patterns")
     t.add_argument("--card", type=float, default=2.5, help="seconds of the final title card (0 to disable)")
-    r.add_argument("--no-update-check", action="store_true")
+    r.add_argument("--no-update-check", action="store_true", help="do not update the binary before rendering")
 
     sub.add_parser("update", help="download the latest release and replace this binary")
     sub.add_parser("selftest", help="render a tiny synthetic clip to verify the install")
@@ -100,15 +102,26 @@ def selftest():
     return 0
 
 
-def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv:
-        build_parser().print_help()
-        return 0
-    if argv[0] not in COMMANDS and argv[0] not in ("-h", "--help", "--version"):
-        argv.insert(0, "render")
-    args = build_parser().parse_args(argv)
+def wants_update(argv):
+    if argv and argv[0] in ("update", "selftest"):
+        return False
+    return not (GLOBAL_FLAGS | {"--no-update-check"}) & set(argv)
+
+
+def dispatch(argv, owns_console):
     update.cleanup()
+    wizard = False
+    if not argv:
+        if not console.interactive():
+            build_parser().print_help()
+            return 0
+        argv = console.ask_render_args(__version__)
+        if argv is None:
+            return 0
+        wizard = True
+    if argv[0] not in COMMANDS | GLOBAL_FLAGS:
+        argv = ["render", *argv]
+    args = build_parser().parse_args(argv)
     if args.command == "update":
         return update.run_update()
     if args.command == "selftest":
@@ -116,11 +129,34 @@ def main(argv=None):
     if not args.track.is_file():
         print(f"track not found: {args.track}", file=sys.stderr)
         return 2
-    if not args.no_update_check:
-        update.notify()
+    if wizard or owns_console:
+        args.output = args.output or console.default_output(args.track)
+        if args.photos == Path("media"):
+            args.photos = console.default_photos(args.track)
     try:
         make_edit(options_from(args))
     except (RuntimeError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    owns_console = console.own_console()
+    if wants_update(argv) and update.auto():
+        return update.relaunch(argv, owns_console)
+    try:
+        code = dispatch(argv, owns_console)
+    except KeyboardInterrupt:
+        code = 130
+    except SystemExit as stop:
+        code = stop.code
+    except Exception:
+        if not owns_console:
+            raise
+        traceback.print_exc()
+        code = 1
+    if owns_console:
+        console.pause()
+    return code

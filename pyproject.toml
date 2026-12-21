@@ -8,7 +8,7 @@ version = "0.0.0"
 description = "Beat-synced vertical rave teaser generator for TikTok"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.26", "Pillow>=10.1", "imageio-ffmpeg>=0.5.1"]
+dependencies = ["numpy>=1.26", "Pillow>=10.1", "imageio-ffmpeg>=0.5.1", "certifi>=2024.2.2"]
 
 [project.scripts]
 konnect-edit = "konnect_edit.cli:main"
