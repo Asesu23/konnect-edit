@@ -37,26 +37,27 @@ class Window:
         self.date = self.field(6, "Date", copy.date)
         self.venue = self.field(7, "Venue", copy.venue)
         self.poster = self.field(8, "Poster", "", self.pick_poster)
+        self.folder = self.field(9, "Save to", str(console.default_output_dir()), self.pick_folder)
 
         self.count = tk.StringVar(value=self.saved.get("Videos", "1"))
-        tk.Label(self.root, text="Videos", bg=BLACK, fg=WHITE, font=FONT).grid(row=9, column=0, sticky="w")
+        tk.Label(self.root, text="Videos", bg=BLACK, fg=WHITE, font=FONT).grid(row=10, column=0, sticky="w")
         tk.Spinbox(self.root, from_=1, to=50, textvariable=self.count, width=5, bg=FIELD, fg=WHITE,
                    insertbackground=WHITE, buttonbackground=FIELD, relief="flat", font=FONT).grid(
-            row=9, column=1, sticky="w", padx=8, pady=3)
+            row=10, column=1, sticky="w", padx=8, pady=3)
 
         checks = tk.Frame(self.root, bg=BLACK)
-        checks.grid(row=10, column=1, sticky="w", pady=6)
+        checks.grid(row=11, column=1, sticky="w", pady=6)
         self.strobe = self.check(checks, "Strobe", True)
         self.slow = self.check(checks, "Slowdown", False)
         self.preview = self.check(checks, "Quick preview", False)
 
         self.render_button = self.button(self.root, "Render video", self.render, RED)
-        self.render_button.grid(row=11, column=0, columnspan=3, sticky="we", pady=(10, 8))
+        self.render_button.grid(row=12, column=0, columnspan=3, sticky="we", pady=(10, 8))
         self.bar = tk.Canvas(self.root, height=6, width=10, bg=FIELD, highlightthickness=0)
-        self.bar.grid(row=12, column=0, columnspan=3, sticky="we")
+        self.bar.grid(row=13, column=0, columnspan=3, sticky="we")
         self.status = tk.Label(self.root, text="Choose a track to start.", bg=BLACK, fg=WHITE,
                                font=FONT, anchor="w", width=56)
-        self.status.grid(row=13, column=0, columnspan=2, sticky="we", pady=6)
+        self.status.grid(row=14, column=0, columnspan=2, sticky="we", pady=6)
         self.folder_button = self.button(self.root, "Open folder", self.open_folder, FIELD)
 
         self.start(self.check_update)
@@ -102,6 +103,11 @@ class Window:
         if path:
             self.poster.set(path)
 
+    def pick_folder(self):
+        path = filedialog.askdirectory()
+        if path:
+            self.folder.set(path)
+
     def start(self, job, *args):
         self.busy = True
         self.render_button.config(state="disabled")
@@ -126,11 +132,12 @@ class Window:
     def options(self, track):
         photos = self.photos.get().strip().strip('"')
         poster = self.poster.get().strip().strip('"')
+        folder = self.folder.get().strip().strip('"')
         copy = style.Copy(self.headline.get(), self.artist.get(), self.city.get(),
                           self.date.get(), self.venue.get())
         return Options(
             track=track,
-            output=console.default_output(track),
+            output=console.default_output(track, Path(folder) if folder else None),
             photos=Path(photos) if photos else console.default_photos(track),
             poster=Path(poster) if poster else None,
             width=540 if self.preview.get() else 1080,
@@ -196,7 +203,7 @@ class Window:
                 self.progress(100)
                 saved = self.output.name if self.total_count == 1 else f"{self.total_count} videos"
                 self.status.config(text=f"Saved {saved}")
-                self.folder_button.grid(row=13, column=2, sticky="we")
+                self.folder_button.grid(row=14, column=2, sticky="we")
             elif kind == "error":
                 self.status.config(text="Render failed.")
                 messagebox.showerror("Render failed", value[-800:])

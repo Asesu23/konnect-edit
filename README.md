@@ -10,9 +10,9 @@ Defaults are set up for the KONNECT concert teaser in Perm on 22.01, but every p
 
 - **Beat detection without heavy dependencies.** Spectral flux onset detection, tempo estimation by autocorrelation and a drift-free beat grid fit, all in plain NumPy.
 - **Cuts strictly on the beat.** Cut density follows the energy of the music: one cut per beat in quiet parts, up to four per beat in fills before a downbeat.
-- **Poster aesthetic.** Photos are turned into high-contrast flash shots with film grain and toned black and white, red or magenta. Text segments are justified rows of wide grotesque (Unbounded) mixed with italic didone (Playfair Display), with inverted bars and accent rows.
-- **Hard cuts only.** No crossfades. Colour inversion, solid colour flashes, strobe bursts and glitch bands carry the rhythm.
-- **Optional mega slowdown.** When enabled, the audio is resampled along a speed curve (like a tape machine winding down), and the beat grid is remapped through the same curve, so the cuts stretch with the music. The video ends on a title card.\n- **Unique variants.** Every render picks a random seed that changes the cut order, colour palette, text layouts, photo motion and poster entrance. Render several videos in one run, and existing files are never overwritten.\n- **Animated poster.** The poster assembles from sliding strips or columns, or slams into frame, followed by a flash, a light sweep and a slow push-in.
+- **Poster aesthetic.** Photos are turned into high-contrast flash shots with film grain and toned black and white, red or magenta. Text segments are justified rows of wide grotesque (Unbounded) mixed with ultra condensed type (Sofia Sans Extra Condensed), with inverted bars and accent rows.
+- **Hard cuts only.** No crossfades. Colour inversion, solid colour flashes, strobe bursts, zoom blur hits and lens aberration carry the rhythm.
+- **Optional mega slowdown.** When enabled, the audio is resampled along a speed curve (like a tape machine winding down), and the beat grid is remapped through the same curve, so the cuts stretch with the music. The video ends on a title card.\n- **Unique variants.** Every render picks a random seed that changes the cut order, colour palette, text layouts, photo motion and poster entrance. Render several videos in one run, and existing files are never overwritten.\n- **Poster reveal.** Close-up shots of the poster cut on the beat, then the full poster flies in as a 3D card with motion blur, a light sweep, a soft shadow and a pulse on every beat.
 - **Photos and clips.** Drop images or videos into a folder. Videos play as moving shots starting at random points, and run in slow motion during the slowdown. A poster (the Poster field, `--poster`, or a file named `poster` or `afisha` in the media folder) is shown in full on the end card. Separate several artists with commas to give each one its own line. With no media it falls back to generated flash frames so you can still preview the pacing.
 - **Desktop window.** Start the binary without arguments to pick one or more tracks and the media folder, set the number of videos, edit the event text and watch the render progress. The last used settings are remembered.
 - **Automatic updates.** Every commit publishes a release. The binary checks for it on start, verifies the SHA-256 checksum, replaces itself and continues with the new version.
@@ -23,7 +23,7 @@ Defaults are set up for the KONNECT concert teaser in Perm on 22.01, but every p
 
 Download `konnect-edit-windows-x64.exe` from the [latest release](../../releases/latest). ffmpeg is bundled, nothing else to install.
 
-On Windows just double-click the file: a window opens where you choose the track and the photos folder. The video is saved to an `output` folder next to the track. Dropping a track onto the `.exe` opens the window with that track already selected. The first launch takes a few seconds while the single-file binary unpacks itself.
+On Windows just double-click the file: a window opens where you choose the track and the photos folder. Videos are saved to an `output` folder next to the program, or to any folder set in the Save to field. Dropping a track onto the `.exe` opens the window with that track already selected. The first launch takes a few seconds while the single-file binary unpacks itself.
 
 The same file also works from a terminal. The examples below call it `konnect-edit`, use the full file name of your download instead.
 
@@ -78,7 +78,7 @@ python main.py track.mp3 --count 5
 | `--headline`, `--artist`, `--city` | KONNECT, ШАЙНИ, FLOCKA + 2 SECRET GUESTS, ПЕРМЬ | Main text |
 | `--date`, `--venue` | 22.01, CONCERT HALL "СВОБОДА" | Shown in the patterns and on the title card |
 | `--words` | LIVE | Extra words for the type patterns |
-| `--card` | 3.5 | Seconds of the final title card, 0 disables it |
+| `--card` | 4 | Seconds of the final title card, 0 disables it |
 
 ## How it works
 
@@ -97,7 +97,9 @@ track ──> decode (ffmpeg) ──> onset envelope ──> tempo + beat grid
 | `konnect_edit/audio.py` | Decoding, onset detection, tempo and beat grid, drop detection, slowdown time map |
 | `konnect_edit/timeline.py` | Turns beats and energy into a deterministic list of cuts |
 | `konnect_edit/typeset.py` | Justified type patterns and the title card |
-| `konnect_edit/render.py` | Photo treatment, grain, flashes, glitch, ffmpeg encoder |
+| `konnect_edit/render.py` | Photo treatment, grain, flashes, ffmpeg encoder |
+| `konnect_edit/effects.py` | Zoom blur, chromatic aberration, bloom |
+| `konnect_edit/poster.py` | Animated poster reveal |
 | `konnect_edit/pipeline.py` | Ties the steps together |
 | `konnect_edit/gui.py` | Desktop window (Tkinter) |
 | `konnect_edit/console.py` | Double-click handling and default paths |
@@ -135,4 +137,4 @@ python main.py selftest
 
 ## Credits
 
-Fonts are bundled under the SIL Open Font License: [Unbounded](https://fonts.google.com/specimen/Unbounded) and [Playfair Display](https://fonts.google.com/specimen/Playfair+Display). License texts are in `konnect_edit/assets/fonts`.
+Fonts are bundled under the SIL Open Font License: [Unbounded](https://fonts.google.com/specimen/Unbounded) and [Sofia Sans Extra Condensed](https://fonts.google.com/specimen/Sofia+Sans+Extra+Condensed). License texts are in `konnect_edit/assets/fonts`.

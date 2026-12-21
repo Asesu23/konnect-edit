@@ -53,7 +53,7 @@ def build_parser():
     t.add_argument("--date", default=Copy.date)
     t.add_argument("--venue", default=Copy.venue)
     t.add_argument("--words", nargs="*", default=["LIVE"], help="extra words for the type patterns")
-    t.add_argument("--card", type=float, default=3.5, help="seconds of the final title card (0 to disable)")
+    t.add_argument("--card", type=float, default=4.0, help="seconds of the final title card (0 to disable)")
     r.add_argument("--no-update-check", action="store_true", help="do not update the binary before rendering")
 
     sub.add_parser("update", help="download the latest release and replace this binary")

@@ -66,5 +66,9 @@ def default_photos(track):
     return beside if beside.is_dir() else app_dir() / "media"
 
 
-def default_output(track):
-    return track.parent / "output" / f"{track.stem}.mp4"
+def default_output_dir():
+    return app_dir() / "output"
+
+
+def default_output(track, folder=None):
+    return (folder or default_output_dir()) / f"{track.stem}.mp4"

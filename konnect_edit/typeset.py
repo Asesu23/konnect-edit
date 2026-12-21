@@ -71,7 +71,7 @@ def draw_columns(canvas, cols, x, bg, fg, accent):
 
 def stack(w, h, words, pair, rng, mixed):
     bg, fg = pair
-    faces = ("sans", "serif")
+    faces = ("sans", "narrow")
     start = int(rng.integers(0, 2))
     word = pick(rng, words)
     rows, total, i = [], 0, 0
@@ -90,7 +90,7 @@ def stack(w, h, words, pair, rng, mixed):
 
 def vertical(w, h, words, pair, rng):
     bg, fg = pair
-    faces = ("sans", "serif")
+    faces = ("sans", "slant")
     start = int(rng.integers(0, 2))
     word = pick(rng, words)
     cols, total, i = [], 0, 0
@@ -107,12 +107,12 @@ def vertical(w, h, words, pair, rng):
 
 def card(w, h, copy, pair):
     bg, fg = pair
-    lines = [(copy.headline.upper(), "sans"), *((a.upper(), "serif") for a in copy.artists()), (copy.city.upper(), "sans")]
+    lines = [(copy.headline.upper(), "sans"), *((a.upper(), "narrow") for a in copy.artists()), (copy.city.upper(), "sans")]
     lines = [(t, f) for t, f in lines if t.strip()] or [("KONNECT", "sans")]
     footer = copy.footer()
     footer_mask = None
     if footer:
-        footer_mask = word_mask(footer, "serif_roman", w - 2 * MARGIN)
+        footer_mask = word_mask(footer, "narrow", w - 2 * MARGIN)
         if footer_mask.height > FOOTER_MAX:
             scale = FOOTER_MAX / footer_mask.height
             footer_mask = footer_mask.resize((max(1, int(footer_mask.width * scale)), FOOTER_MAX), Image.LANCZOS)

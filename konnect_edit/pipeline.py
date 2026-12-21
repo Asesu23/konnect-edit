@@ -26,7 +26,7 @@ class Options:
     slow_length: float = 4.0
     slow_to: float = 0.3
     slow_ramp: float = 2.0
-    card: float = 3.5
+    card: float = 4.0
     max_div: int = 4
     strobe: bool = True
     seed: int = 7
@@ -134,7 +134,8 @@ def make_edit(opt):
             log("no media found, using generated flash frames (put photos or videos into the media folder)")
         wav = Path(work) / "track.wav"
         audio.write_wav(wav, tmap.render(stereo), audio.SAMPLE_RATE)
-        renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed, poster, motion, entrance)
+        renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed, poster, motion, entrance,
+                                   style.MAGENTA if look.name == "neon" else style.RED)
         encoder = render.Encoder(opt.output, width, height, opt.fps, wav)
         done, step = 0, max(1, frames // 10)
         try:

@@ -43,13 +43,13 @@ LOOKS = (
     Look("mono", ("bw",), (0, 1, 0, 1, 3), ("vertical", "stack", "mix")),
 )
 MOTIONS = ("shake", "punch", "push")
-ENTRANCES = ("slices", "columns", "slam")
+ENTRANCES = ("swing", "rise", "spin")
 
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 FACES = {
     "sans": ("Unbounded-Variable.ttf", 900),
-    "serif": ("PlayfairDisplay-Italic-Variable.ttf", 900),
-    "serif_roman": ("PlayfairDisplay-Variable.ttf", 900),
+    "narrow": ("SofiaSansExtraCondensed-Variable.ttf", 900),
+    "slant": ("SofiaSansExtraCondensed-Italic-Variable.ttf", 900),
 }
 
 
