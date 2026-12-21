@@ -39,13 +39,6 @@ def build_parser():
     c.add_argument("--max-div", type=int, choices=(1, 2, 4), default=4, help="max cuts per beat")
     c.add_argument("--no-strobe", action="store_true", help="disable strobe bursts and flash frames")
 
-    s = r.add_argument_group("slowdown")
-    s.add_argument("--slow", action=argparse.BooleanOptionalAction, default=False, help="end with a slowdown section")
-    s.add_argument("--slow-at", type=float, default=None, help="source second where the slowdown starts")
-    s.add_argument("--slow-length", type=float, default=4.0, help="source seconds covered by the slowdown")
-    s.add_argument("--slow-to", type=float, default=0.3, help="final playback speed (0.3 = 30%%)")
-    s.add_argument("--slow-ramp", type=float, default=2.0, help="seconds the speed takes to fall")
-
     t = r.add_argument_group("text")
     t.add_argument("--headline", default="KONNECT")
     t.add_argument("--artist", default=Copy.artist)
@@ -75,11 +68,6 @@ def options_from(args):
         pre_drop=args.pre_drop,
         bpm=args.bpm,
         beat_offset=args.beat_offset,
-        slow=args.slow,
-        slow_at=args.slow_at,
-        slow_length=args.slow_length,
-        slow_to=args.slow_to,
-        slow_ramp=args.slow_ramp,
         card=args.card,
         max_div=args.max_div,
         strobe=not args.no_strobe,
@@ -94,8 +82,8 @@ def selftest():
         track = work / "click.wav"
         audio.write_wav(track, audio.click_track(138, 12.0), audio.SAMPLE_RATE)
         out = make_edit(
-            Options(track=track, output=work / "out.mp4", width=270, fps=24, start=0.0, slow=True,
-                    length=10.0, slow_length=3.0, card=1.0, log=lambda *_: None)
+            Options(track=track, output=work / "out.mp4", width=270, fps=24, start=0.0,
+                    length=10.0, card=1.0, log=lambda *_: None)
         )
         size = out.stat().st_size
     if size < 1000:

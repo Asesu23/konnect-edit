@@ -168,46 +168,15 @@ def find_drop(mono, rate):
     return float(idx[int(np.argmax(score[:limit]))] * 0.25)
 
 
-class TimeMap:
-    def __init__(self, start, end, sr, slow_from=None, slow_to=1.0, ramp=2.0):
-        self.start = float(start)
-        self.end = float(end)
-        self.sr = sr
-        slow = slow_from is not None and slow_to < 0.999
-        if not slow:
-            n = int(round((self.end - self.start) * sr))
-            self.src = self.start + np.arange(n) / sr
-            self.slow_out_start = None
-        else:
-            ramp = max(float(ramp), 1e-3)
-            t_s = max(0.0, float(slow_from) - self.start)
-            limit = t_s + ramp + (self.end - slow_from) / slow_to + 1.0
-            t = np.arange(int(limit * sr)) / sr
-            u = np.clip((t - t_s) / ramp, 0.0, 1.0)
-            speed = np.exp(np.log(slow_to) * (u * u * (3.0 - 2.0 * u)))
-            consumed = np.cumsum(speed) / sr
-            src = self.start + consumed - speed / sr
-            n = int(np.searchsorted(src, self.end))
-            self.src = src[:n]
-            self.slow_out_start = t_s
-        self.duration = len(self.src) / sr
-
-    def render(self, stereo):
-        pos = self.src * self.sr
-        i0 = np.clip(np.floor(pos).astype(np.int64), 0, len(stereo) - 2)
-        frac = (pos - i0).astype(np.float32)[:, None]
-        out = stereo[i0] * (1.0 - frac) + stereo[i0 + 1] * frac
-        fade_in = min(int(0.004 * self.sr), len(out))
-        fade_out = min(int(0.35 * self.sr), len(out))
-        if fade_in:
-            out[:fade_in] *= np.linspace(0.0, 1.0, fade_in, dtype=np.float32)[:, None]
-        if fade_out:
-            out[-fade_out:] *= np.linspace(1.0, 0.0, fade_out, dtype=np.float32)[:, None]
-        return out.astype(np.float32)
-
-    def output_time(self, src_times):
-        grid = np.arange(len(self.src)) / self.sr
-        return np.interp(src_times, self.src, grid)
+def excerpt(stereo, sr, start, end):
+    out = stereo[int(round(start * sr)) : int(round(end * sr))].astype(np.float32)
+    fade_in = min(int(0.004 * sr), len(out))
+    fade_out = min(int(0.35 * sr), len(out))
+    if fade_in:
+        out[:fade_in] *= np.linspace(0.0, 1.0, fade_in, dtype=np.float32)[:, None]
+    if fade_out:
+        out[-fade_out:] *= np.linspace(1.0, 0.0, fade_out, dtype=np.float32)[:, None]
+    return out
 
 
 def write_wav(path, stereo, sr):

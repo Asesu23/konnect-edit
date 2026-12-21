@@ -3,10 +3,10 @@ import numpy as np
 from konnect_edit import timeline
 
 
-def build(seed=7, slow_start=8.0, card=2.0, strobe=True):
+def build(seed=7, card=2.0, strobe=True):
     beats = np.arange(0, 11.5, 0.4348)
     energy = np.clip(np.linspace(0.1, 1.3, len(beats)), 0, 1)
-    return timeline.build(beats, energy, 12.0, 30, slow_start=slow_start, card_seconds=card, seed=seed, strobe=strobe)
+    return timeline.build(beats, energy, 12.0, 30, card_seconds=card, seed=seed, strobe=strobe)
 
 
 def test_cuts_cover_every_frame_without_gaps():
@@ -25,10 +25,9 @@ def test_same_seed_is_deterministic_and_other_seed_differs():
     assert build(7) != build(8)
 
 
-def test_card_closes_the_video_and_slow_flag_is_set():
+def test_card_closes_the_video():
     cuts = build()
     assert cuts[-1].kind == "card"
-    assert any(c.slow for c in cuts)
     card_frames = sum(c.length for c in cuts if c.kind == "card")
     assert abs(card_frames - 60) <= 14
 
@@ -49,3 +48,9 @@ def test_divisions_scale_with_energy():
     assert timeline.divisions(0.9, 3, 4) == 4
     assert timeline.divisions(0.9, 0, 4) == 2
     assert timeline.divisions(0.9, 3, 1) == 1
+
+
+def test_strobe_only_takes_the_end_of_a_beat():
+    cuts = build(card=0)
+    share = sum(c.length for c in cuts if c.kind == "strobe") / cuts[-1].end
+    assert 0 < share < 0.2

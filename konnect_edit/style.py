@@ -22,28 +22,16 @@ PAIRS = (
 )
 CARD_PAIRS = (0, 2, 1, 3)
 
-TINTS = {"bw": WHITE, "red": RED, "magenta": MAGENTA}
-TINT_POOL = ("bw", "bw", "red", "magenta", "red")
+TINTS = {
+    "bw": (BLACK, (128, 128, 128), WHITE),
+    "red": (BLACK, RED, (255, 214, 214)),
+    "magenta": (BLACK, MAGENTA, (255, 218, 246)),
+}
+TINT_CYCLE = ("bw", "red", "bw", "magenta", "red")
+LAYOUTS = ("stack", "mix", "giant", "stack", "vertical")
 
 FLASH = (WHITE, RED, MAGENTA)
-STROBE = (WHITE, BLACK, RED, BLACK, MAGENTA, BLACK, WHITE, RED)
-
-@dataclass(frozen=True)
-class Look:
-    name: str
-    tints: tuple
-    pairs: tuple
-    layouts: tuple
-
-
-LOOKS = (
-    Look("classic", TINT_POOL, tuple(range(len(PAIRS))), ("stack", "mix", "stack", "mix", "vertical")),
-    Look("blood", ("red", "red", "bw", "magenta"), (0, 2, 3, 6, 7), ("stack", "stack", "mix")),
-    Look("neon", ("magenta", "magenta", "bw", "red"), (0, 4, 5, 1), ("mix", "vertical")),
-    Look("mono", ("bw", "bw", "bw", "red"), (0, 1, 0, 1, 3, 2), ("vertical", "stack", "mix")),
-)
-MOTIONS = ("shake", "punch", "push")
-ENTRANCES = ("swing", "rise", "spin")
+STROBE = ((BLACK, RED), (WHITE, BLACK), (BLACK, MAGENTA), (RED, BLACK), (BLACK, WHITE), (MAGENTA, BLACK))
 
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 FACES = {

@@ -48,7 +48,6 @@ class Window:
         checks = tk.Frame(self.root, bg=BLACK)
         checks.grid(row=11, column=1, sticky="w", pady=6)
         self.strobe = self.check(checks, "Strobe", True)
-        self.slow = self.check(checks, "Slowdown", False)
         self.preview = self.check(checks, "Quick preview", False)
 
         self.render_button = self.button(self.root, "Render video", self.render, RED)
@@ -141,7 +140,6 @@ class Window:
             photos=Path(photos) if photos else console.default_photos(track),
             poster=Path(poster) if poster else None,
             width=540 if self.preview.get() else 1080,
-            slow=self.slow.get(),
             strobe=self.strobe.get(),
             copy=copy,
             log=self.log,
@@ -149,7 +147,7 @@ class Window:
 
     def remember(self):
         data = {label: variable.get() for label, variable in self.saved_fields.items()}
-        data.update({"Videos": str(self.videos()), "Strobe": self.strobe.get(), "Slowdown": self.slow.get()})
+        data.update({"Videos": str(self.videos()), "Strobe": self.strobe.get()})
         console.save_settings(data)
 
     def render(self):

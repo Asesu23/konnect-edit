@@ -21,11 +21,6 @@ class Options:
     pre_drop: float = 4.0
     bpm: float = None
     beat_offset: float = 0.0
-    slow: bool = False
-    slow_at: float = None
-    slow_length: float = 4.0
-    slow_to: float = 0.3
-    slow_ramp: float = 2.0
     card: float = 4.0
     max_div: int = 4
     strobe: bool = True
@@ -87,12 +82,7 @@ def plan_window(opt, mono, rate, env, frame_rate, grid, total):
     start = grid.nearest(start)
     if start < 0:
         start += grid.period
-    end = min(total, start + opt.length)
-    slow_from = None
-    if opt.slow and opt.slow_to < 0.999:
-        slow_from = opt.slow_at if opt.slow_at is not None else end - opt.slow_length
-        slow_from = grid.nearest(min(max(slow_from, start + grid.period), end - grid.period))
-    return start, end, slow_from
+    return start, min(total, start + opt.length)
 
 
 def make_edit(opt):
@@ -101,26 +91,19 @@ def make_edit(opt):
     stereo = audio.decode(opt.track)
     total = len(stereo) / audio.SAMPLE_RATE
     mono, rate, env, frame_rate, grid = analyse(opt, stereo)
-    start, end, slow_from = plan_window(opt, mono, rate, env, frame_rate, grid, total)
+    start, end = plan_window(opt, mono, rate, env, frame_rate, grid, total)
     log(f"tempo {grid.bpm:.2f} BPM, window {start:.2f}s to {end:.2f}s of {total:.1f}s")
 
-    tmap = audio.TimeMap(start, end, audio.SAMPLE_RATE, slow_from, opt.slow_to, opt.slow_ramp)
-    beats_src = grid.beats(start - 1e-3, end)
-    energies = audio.beat_energy(mono, rate, beats_src, grid.period)
-    beats_out = np.maximum(tmap.output_time(beats_src), 0.0)
-    look = style.LOOKS[opt.seed % len(style.LOOKS)]
-    motion = style.MOTIONS[opt.seed % len(style.MOTIONS)]
-    entrance = style.ENTRANCES[opt.seed // 2 % len(style.ENTRANCES)]
+    duration = end - start
+    beats = grid.beats(start - 1e-3, end)
+    energies = audio.beat_energy(mono, rate, beats, grid.period)
     cuts = timeline.build(
-        beats_out, energies, tmap.duration, opt.fps,
-        slow_start=tmap.slow_out_start, card_seconds=opt.card, seed=opt.seed,
-        max_div=opt.max_div, strobe=opt.strobe,
-        tints=look.tints, pairs=look.pairs, text_layouts=look.layouts,
+        np.maximum(beats - start, 0.0), energies, duration, opt.fps,
+        card_seconds=opt.card, seed=opt.seed, max_div=opt.max_div, strobe=opt.strobe,
     )
     frames = cuts[-1].end
-    log(f"seed {opt.seed}, {look.name} look, {motion} motion, {entrance} poster entrance")
-    slow_note = f", slowdown from {slow_from:.2f}s to x{opt.slow_to}" if slow_from is not None else ""
-    log(f"{len(cuts)} cuts, {frames} frames, {tmap.duration:.1f}s{slow_note}")
+    log(f"seed {opt.seed}")
+    log(f"{len(cuts)} cuts, {frames} frames, {duration:.1f}s")
 
     opt.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="konnect_") as work:
@@ -133,9 +116,8 @@ def make_edit(opt):
         else:
             log("no media found, using generated flash frames (put photos or videos into the media folder)")
         wav = Path(work) / "track.wav"
-        audio.write_wav(wav, tmap.render(stereo), audio.SAMPLE_RATE)
-        renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed, poster, motion, entrance,
-                                   style.MAGENTA if look.name == "neon" else style.RED)
+        audio.write_wav(wav, audio.excerpt(stereo, audio.SAMPLE_RATE, start, end), audio.SAMPLE_RATE)
+        renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed, poster)
         encoder = render.Encoder(opt.output, width, height, opt.fps, wav)
         done, step = 0, max(1, frames // 10)
         try:

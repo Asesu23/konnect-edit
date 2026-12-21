@@ -17,7 +17,7 @@ def renderer():
 def test_every_cut_kind_renders_valid_frames(renderer):
     beats = np.arange(0, 10, 0.4348)
     energy = np.clip(np.linspace(0.1, 1.3, len(beats)), 0, 1)
-    cuts = timeline.build(beats, energy, 10.0, 30, slow_start=6.0, card_seconds=1.5)
+    cuts = timeline.build(beats, energy, 10.0, 30, card_seconds=1.5)
     assert {"photo", "text", "strobe", "card"} <= {c.kind for c in cuts}
     for cut in cuts:
         for i in sorted({0, cut.length // 2, cut.length - 1}):
@@ -35,7 +35,7 @@ def test_text_layouts_fill_the_frame():
 
 
 def test_flash_frames_use_the_palette(renderer):
-    cut = timeline.Cut(0, 6, "text", 0, "bw", "stack", False, 11, False, False, 2, 1)
+    cut = timeline.Cut(0, 6, "text", 0, "bw", "stack", False, 11, False, 2, 1)
     frame = renderer.frame(cut, 0)
     assert abs(int(frame[..., 0].mean()) - style.FLASH[1][0]) < 12
     assert frame[..., 1].mean() < 40
@@ -55,7 +55,7 @@ def test_videos_play_as_moving_shots(tmp_path):
     assert [type(item) for item in items] == [media.Clip]
     assert abs(items[0].duration - 2.0) < 0.2
     clip_renderer = render.Renderer(108, 192, 30, items, style.Copy(), seed=3)
-    cut = timeline.Cut(0, 20, "photo", 0, "bw", "stack", False, 11, False, False, 0, 0)
+    cut = timeline.Cut(0, 20, "photo", 0, "bw", "stack", False, 11, False, 0, 0)
     clip_renderer.frame(cut, 0)
     shot = clip_renderer.bases[("photo", False)]
     assert len(shot.frames) == 20
@@ -68,7 +68,7 @@ def test_poster_replaces_the_end_card(tmp_path):
     items, found = pipeline.split_poster(media.collect(tmp_path), None)
     assert items == [] and found == poster
     renderer = render.Renderer(108, 192, 30, items, style.Copy(), poster=found)
-    cut = timeline.Cut(0, 90, "card", 0, "bw", "card", False, 11, False, False, 0, 0)
+    cut = timeline.Cut(0, 90, "card", 0, "bw", "card", False, 11, False, 0, 0)
     renderer.frame(cut, 0)
     red, _, blue = renderer.frame(cut, 75)[96, 54]
     assert red > 200 and blue < 60
@@ -79,14 +79,19 @@ def test_artists_are_split_into_separate_lines():
     assert copy.artists() == ["Шайни", "Flocka", "+ 2 secret guests"]
 
 
-@pytest.mark.parametrize("entrance", style.ENTRANCES)
-def test_poster_entrance_is_animated(tmp_path, entrance):
+def test_poster_finale_cuts_from_close_ups_to_the_full_poster(tmp_path):
     poster = tmp_path / "afisha.png"
     Image.new("RGB", (108, 192), (255, 255, 0)).save(poster)
-    renderer = render.Renderer(108, 192, 30, [], style.Copy(), poster=poster, entrance=entrance)
-    cut = timeline.Cut(0, 90, "card", 0, "bw", "card", False, 11, False, False, 0, 0)
-    renderer.frame(cut, 0)
-    assert np.abs(renderer.frame(cut, 3).astype(int) - renderer.frame(cut, 75)).mean() > 20
+    renderer = render.Renderer(108, 192, 30, [], style.Copy(), poster=poster)
+    cut = timeline.Cut(0, 90, "card", 0, "bw", "card", False, 11, False, 0, 0)
+    close_up = renderer.frame(cut, 0).astype(int)
+    assert np.abs(close_up - renderer.frame(cut, 75)).mean() > 20
+
+
+def test_strobe_frames_keep_type_on_screen(renderer):
+    cut = timeline.Cut(0, 8, "strobe", 0, "bw", "stack", False, 11, True, 0, 0)
+    frames = [renderer.frame(cut, i) for i in range(cut.length)]
+    assert all(frame.std() > 40 for frame in frames)
 
 
 def test_batch_gives_every_video_its_own_seed_and_file(tmp_path):

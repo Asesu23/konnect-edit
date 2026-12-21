@@ -8,21 +8,24 @@ from .poster import PosterScene
 from .ffmpeg import ffmpeg_exe
 
 GRAIN_BANK = 6
-SLOW_CLIP_SPEED = 0.4
+GRAIN_SIGMA = 14
 
 
 def cover(img, w, h, rng):
-    zoom = rng.uniform(1.0, 1.7)
+    zoom = rng.uniform(1.0, 1.12)
     iw, ih = img.size
     scale = max(w / iw, h / ih)
     cw = w / (scale * zoom)
     ch = h / (scale * zoom)
-    x0 = (iw - cw) * rng.uniform(0.25, 0.75)
-    y0 = (ih - ch) * rng.uniform(0.2, 0.7)
-    out = img.resize((w, h), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))
-    if rng.random() < 0.5:
-        out = ImageOps.mirror(out)
-    return out
+    x0 = (iw - cw) * rng.uniform(0.4, 0.6)
+    y0 = (ih - ch) * rng.uniform(0.2, 0.45)
+    return img.resize((w, h), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
+
+
+def tone_table(tint):
+    stops = np.array(style.TINTS[tint], dtype=np.float32)
+    x = np.arange(256)
+    return np.stack([np.interp(x, (0, 140, 255), stops[:, c]) for c in range(3)], axis=1).astype(np.uint8)
 
 
 def placeholder(seed, w, h):
@@ -55,9 +58,7 @@ class Shot:
 
 
 class Renderer:
-    def __init__(self, width, height, fps, photos, copy, seed=7, poster=None,
-                 motion="shake", entrance="swing",
-                 accent=style.RED):
+    def __init__(self, width, height, fps, photos, copy, seed=7, poster=None):
         self.w, self.h, self.fps = width, height, fps
         self.photos = list(photos)
         self.copy = copy
@@ -68,18 +69,15 @@ class Renderer:
         self.bases = {}
         self.bases_for = None
         self.phases = {}
-        self.motion = motion
-        self.poster = None
-        if poster:
-            self.poster = PosterScene(poster, width, height, fps, self._backdrop(), accent, entrance, seed)
+        self.poster = PosterScene(poster, width, height, fps, self.words, seed) if poster else None
         half = ((height + 1) // 2, (width + 1) // 2)
         self.grain = [
-            np.clip(self.rng.standard_normal(half) * 24, -127, 127).astype(np.int8)
+            np.clip(self.rng.standard_normal(half) * GRAIN_SIGMA, -127, 127).astype(np.int8)
             for _ in range(GRAIN_BANK)
         ]
         yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
         r = np.sqrt(((xx - 0.5 * width) / (0.75 * width)) ** 2 + ((yy - 0.42 * height) / (0.62 * height)) ** 2)
-        self.flash_mask = np.clip(1.25 - 0.85 * r ** 1.6, 0.15, 1.25).astype(np.float32)
+        self.flash_mask = np.clip(1.18 - 0.5 * r ** 1.8, 0.4, 1.18).astype(np.float32)
 
     def _next_photo(self):
         if not self.photos:
@@ -92,29 +90,13 @@ class Renderer:
         self.last_photo = self.deck.pop()
         return self.photos[self.last_photo]
 
-    def _backdrop(self):
-        for item in self.photos:
-            if isinstance(item, media.Clip):
-                frames = media.read_frames(item, item.duration / 2, 1, self.w, self.h, self.fps)
-                if frames:
-                    return frames[0]
-                continue
-            try:
-                with Image.open(item) as source:
-                    return ImageOps.exif_transpose(source).convert("L")
-            except OSError:
-                continue
-        return None
-
     def _clip_frames(self, clip, cut, cut_rng):
-        speed = SLOW_CLIP_SPEED if cut.slow else 1.0
-        spare = clip.duration - cut.length / self.fps * speed - 0.1
+        spare = clip.duration - cut.length / self.fps - 0.1
         phase = self.phases.get(clip.path)
         phase = cut_rng.random() if phase is None else (phase + 0.618034) % 1.0
         self.phases[clip.path] = phase
         start = phase * max(0.0, spare)
-        frames = media.read_frames(clip, start, cut.length, self.w, self.h, self.fps, speed)
-        return [cover(f, self.w, self.h, np.random.default_rng(cut.seed)) for f in frames]
+        return media.read_frames(clip, start, cut.length, self.w, self.h, self.fps)
 
     def _sources(self, cut):
         cut_rng = np.random.default_rng(cut.seed)
@@ -135,16 +117,16 @@ class Renderer:
 
     def _photo_base(self, cut):
         frames = self._sources(cut)
-        lo, hi = np.percentile(np.asarray(frames[0])[::4, ::4], (3, 97)) / 255.0
-        tint = np.array(style.TINTS[cut.tint], dtype=np.float32)
+        lo, hi = np.percentile(np.asarray(frames[len(frames) // 2])[::4, ::4], (1, 99)) / 255.0
+        table = tone_table(cut.tint)
 
         def grade(frame):
             g = np.asarray(frame, dtype=np.float32) / 255.0
             g = np.clip((g - lo) / max(hi - lo, 1e-3), 0.0, 1.0) * self.flash_mask
-            g = np.clip((g - 0.45) * 1.9 + 0.5, 0.0, 1.0)
+            g = np.clip((g - 0.46) * 1.35 + 0.5, 0.0, 1.0)
             if cut.invert:
                 g = 1.0 - g
-            return Image.fromarray((g[..., None] * tint).astype(np.uint8))
+            return Image.fromarray(table[(g * 255).astype(np.uint8)])
 
         return Shot(frames, grade)
 
@@ -167,6 +149,13 @@ class Renderer:
                 self.bases[key] = self._text_base(cut, swap)
         return self.bases[key]
 
+    def _strobe(self, cut, i):
+        step = (cut.seed + i // 2) % len(style.STROBE)
+        if step not in self.bases:
+            word = self.words[cut.seed % len(self.words)]
+            self.bases[step] = typeset.giant(self.w, self.h, word, style.STROBE[step])
+        return np.asarray(self.bases[step])
+
     def _solid(self, color):
         return np.full((self.h, self.w, 3), color, dtype=np.uint8)
 
@@ -182,63 +171,45 @@ class Renderer:
     def frame(self, cut, i):
         n = cut.length
         rng = np.random.default_rng((cut.seed, i))
+        if cut.kind != "blank" and i < cut.flash:
+            return self._finish(self._solid(style.FLASH[cut.flash_color % len(style.FLASH)]), rng, 0.3)
         if cut.kind == "card" and self.poster:
             return self._finish(self.poster.frame(cut, i), rng, 0.25)
         if cut.kind == "blank":
             return self._finish(self._solid(style.BLACK), rng, 0.3)
-        if i < cut.flash:
-            return self._finish(self._solid(style.FLASH[cut.flash_color % len(style.FLASH)]), rng, 0.3)
         if cut.kind == "strobe":
-            color = style.STROBE[(cut.seed + i) % len(style.STROBE)]
-            return self._finish(self._solid(color), rng, 0.3)
+            if self.bases_for != cut.start:
+                self.bases = {}
+                self.bases_for = cut.start
+            return self._finish(self._strobe(cut, i), rng, 0.35)
 
-        swap = cut.kind == "text" and not cut.slow and n >= 4 and i >= n // 2 and cut.seed % 3 != 0
+        second_half = n >= 6 and i >= n // 2
+        swap = cut.kind == "text" and second_half and cut.seed % 3 != 0
         img = self._base(cut, swap)
         if cut.kind == "photo":
             img = img.frame(i)
-        p = (i + 1) / n
-        since = i - cut.flash
-        punch = 1.0 - effects.ease_out(since / (self.fps * 0.2))
-        if cut.slow:
-            img = effects.zoom(img, 1.0 + 0.24 * p ** 1.3)
-            img = effects.split(img, max(1, round((2 + 26 * p) * self.w / 1080)))
-        elif cut.kind == "text":
-            img = effects.zoom(img, 1.0 + 0.1 * punch + 0.03 * p)
-        elif self.motion == "punch":
-            img = effects.zoom(img, 1.02 + 0.18 * (1 - p) ** 2)
-        elif self.motion == "push":
-            img = effects.zoom(img, 1.02 + 0.14 * p)
-        else:
-            power = self.w * 0.012 * (1 - p)
-            dx, dy = (float(v) for v in rng.uniform(-power, power, 2))
-            img = effects.zoom(img, 1.05, dx, dy)
-        if cut.kind == "photo":
-            img = effects.bloom(img, 0.55)
-        if cut.hot and not cut.slow:
-            img = effects.zoom_blur(img, 0.13 * punch)
-            img = effects.aberration(img, 0.018 * punch)
+            if second_half and cut.seed % 2 == 0:
+                img = effects.zoom(img, 1.18, 0.0, -self.h * 0.03)
+        hit = cut.hot and i - cut.flash < 2
+        if hit:
+            img = effects.aberration(img, 0.012)
         arr = np.asarray(img)
-        if cut.kind == "photo" and not cut.slow:
-            if since == 0:
-                arr = np.minimum(arr.astype(np.uint16) * 7 // 4, 255).astype(np.uint8)
-            else:
-                jitter = max(1, round(self.w * 10 / 1080))
-                dx, dy = (int(v) for v in rng.integers(-jitter, jitter + 1, 2))
-                arr = np.roll(arr, (dy, dx), axis=(0, 1))
-        if cut.hot and i > 0 and cut.kind in ("photo", "text"):
+        if cut.kind == "photo" and i == cut.flash:
+            arr = np.minimum(arr.astype(np.uint16) * 3 // 2, 255).astype(np.uint8)
+        if hit and cut.seed % 3 == 0:
             arr = effects.glitch(arr, rng)
-        return self._finish(arr, rng, 1.0 if cut.kind == "photo" else 0.4)
+        return self._finish(arr, rng, 1.0 if cut.kind == "photo" else 0.3)
 
 
 class Encoder:
-    def __init__(self, path, width, height, fps, audio_path, crf=21):
-        maxrate = int(width * height * fps * 0.18)
+    def __init__(self, path, width, height, fps, audio_path, crf=18):
+        maxrate = int(width * height * fps * 0.25)
         cmd = [
             ffmpeg_exe(), "-v", "error", "-y",
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", str(fps), "-i", "-",
             "-i", str(audio_path),
             "-map", "0:v", "-map", "1:a",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-pix_fmt", "yuv420p",
+            "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p",
             "-profile:v", "high", "-r", str(fps),
             "-maxrate", str(maxrate), "-bufsize", str(maxrate * 2),
             "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",

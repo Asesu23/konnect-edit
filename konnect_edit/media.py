@@ -26,9 +26,9 @@ def duration(path):
     return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
 
 
-def read_frames(clip, start, count, width, height, fps, speed=1.0):
+def read_frames(clip, start, count, width, height, fps):
     filters = (
-        f"setpts=(PTS-STARTPTS)/{speed},fps={fps},"
+        f"setpts=PTS-STARTPTS,fps={fps},"
         f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},format=gray"
     )
     cmd = [

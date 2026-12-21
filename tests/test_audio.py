@@ -27,30 +27,11 @@ def test_grid_beats_and_nearest():
     assert abs(grid.nearest(1.62) - 1.6) < 1e-9
 
 
-def test_time_map_without_slowdown_is_identity():
-    tmap = audio.TimeMap(2.0, 7.0, audio.SAMPLE_RATE)
-    assert abs(tmap.duration - 5.0) < 1e-3
-    assert np.allclose(tmap.output_time(np.array([2.0, 4.5])), [0.0, 2.5], atol=1e-3)
-
-
-def test_time_map_slowdown_stretches_and_stays_monotonic():
-    tmap = audio.TimeMap(0.0, 10.0, audio.SAMPLE_RATE, slow_from=6.0, slow_to=0.5, ramp=1.0)
-    assert tmap.duration > 10.0 + 2.0
-    assert np.all(np.diff(tmap.src) > 0)
-    tail_speed = (tmap.src[-1] - tmap.src[-1 - audio.SAMPLE_RATE // 10]) * 10
-    assert abs(tail_speed - 0.5) < 0.02
-    assert abs(tmap.slow_out_start - 6.0) < 1e-9
-    out = tmap.output_time(np.array([5.0, 6.0, 8.0, 9.5]))
-    assert np.all(np.diff(out) > 0)
-    assert abs(out[1] - 6.0) < 1e-2
-
-
-def test_render_matches_map_length_and_fades():
+def test_excerpt_cuts_the_window_and_fades_the_edges():
     stereo = audio.click_track(120, 6.0)
-    tmap = audio.TimeMap(0.0, 5.0, audio.SAMPLE_RATE, slow_from=3.0, slow_to=0.4, ramp=1.0)
-    out = tmap.render(stereo)
-    assert out.shape == (len(tmap.src), 2)
-    assert abs(out[-1]).max() < 1e-3
+    out = audio.excerpt(stereo, audio.SAMPLE_RATE, 1.0, 5.0)
+    assert out.shape == (4 * audio.SAMPLE_RATE, 2)
+    assert abs(out[0]).max() == 0 and abs(out[-1]).max() == 0
     assert out.dtype == np.float32
 
 

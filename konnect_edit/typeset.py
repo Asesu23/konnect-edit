@@ -25,10 +25,9 @@ def word_mask(word, face, width):
 
 
 def accent_for(bg, fg):
-    for color in (style.MAGENTA, style.RED, style.WHITE):
-        if color != bg and color != fg:
-            return color
-    return style.WHITE
+    if bg in (style.RED, style.MAGENTA):
+        return style.WHITE if fg == style.BLACK else style.BLACK
+    return style.RED if fg == style.MAGENTA else style.MAGENTA
 
 
 def pick(rng, items):
@@ -138,9 +137,26 @@ def card(w, h, copy, pair):
     return canvas
 
 
+def giant(w, h, word, pair):
+    bg, fg = pair
+    parts = word.split() or [word]
+    if len(parts) == 1:
+        parts = parts * 3
+    height = (h - 2 * MARGIN - GAP * (len(parts) - 1)) // len(parts)
+    canvas = Image.new("RGB", (w, h), bg)
+    y = MARGIN
+    for part in parts:
+        mask = word_mask(part, "narrow", w - 2 * MARGIN).resize((w - 2 * MARGIN, height), Image.LANCZOS)
+        canvas.paste(fg, (MARGIN, y, w - MARGIN, y + height), mask)
+        y += height + GAP
+    return canvas
+
+
 def compose(layout, w, h, words, copy, pair, rng):
     if layout == "card":
         return card(w, h, copy, pair)
+    if layout == "giant":
+        return giant(w, h, pick(rng, words), pair)
     if layout == "vertical":
         return vertical(w, h, words, pair, rng)
     return stack(w, h, words, pair, rng, mixed=(layout == "mix"))
