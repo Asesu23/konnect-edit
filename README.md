@@ -14,7 +14,7 @@ Defaults are set up for the KONNECT concert teaser in Perm, but every piece of t
 - **Hard cuts only.** No crossfades. Colour inversion, solid colour flashes, strobe bursts and glitch bands carry the rhythm.
 - **Mega slowdown.** The audio is resampled along a speed curve (like a tape machine winding down), and the beat grid is remapped through the same curve, so the cuts stretch with the music. The video ends on a title card.
 - **Photos and clips.** Drop images or videos into a folder. Frames are sampled from videos automatically. With no media it falls back to generated flash frames so you can still preview the pacing.
-- **No command line required.** Start the binary without arguments and it asks for the track, the photos and the event details.
+- **Desktop window.** Start the binary without arguments to pick the track and photos, edit the event text and watch the render progress.
 - **Automatic updates.** Every commit publishes a release. The binary checks for it on start, verifies the SHA-256 checksum, replaces itself and continues with the new version.
 
 ## Quick start
@@ -29,7 +29,7 @@ Grab the file for your platform from the [latest release](../../releases/latest)
 | Linux | `konnect-edit-linux-x64` |
 | macOS (Apple Silicon) | `konnect-edit-macos-arm64` |
 
-On Windows you can just double-click the file: it asks for the track and the photos folder (drag them into the window) and saves the video to an `output` folder next to the track. Dropping a track onto the `.exe` renders it right away with the default settings. The first launch takes a few seconds while the single-file binary unpacks itself.
+On Windows just double-click the file: a window opens where you choose the track and the photos folder. The video is saved to an `output` folder next to the track. Dropping a track onto the `.exe` opens the window with that track already selected. The first launch takes a few seconds while the single-file binary unpacks itself.
 
 On Linux and macOS run `chmod +x` on the file first. ffmpeg is bundled, nothing else to install. The examples below call the program `konnect-edit`, use the full file name of your download instead.
 
@@ -103,7 +103,8 @@ track ──> decode (ffmpeg) ──> onset envelope ──> tempo + beat grid
 | `konnect_edit/typeset.py` | Justified type patterns and the title card |
 | `konnect_edit/render.py` | Photo treatment, grain, flashes, glitch, ffmpeg encoder |
 | `konnect_edit/pipeline.py` | Ties the steps together |
-| `konnect_edit/console.py` | Interactive prompts and double-click handling |
+| `konnect_edit/gui.py` | Desktop window (Tkinter) |
+| `konnect_edit/console.py` | Double-click handling and default paths |
 | `konnect_edit/update.py` | Automatic updates from GitHub Releases |
 
 ## CI/CD

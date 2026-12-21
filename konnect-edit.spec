@@ -9,7 +9,7 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "scipy", "matplotlib", "pytest"],
+    excludes=["scipy", "matplotlib", "pytest"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(
@@ -23,4 +23,5 @@ exe = EXE(
     strip=False,
     upx=False,
     console=True,
+    hide_console="hide-early",
 )

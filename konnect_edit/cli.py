@@ -108,17 +108,28 @@ def wants_update(argv):
     return not (GLOBAL_FLAGS | {"--no-update-check"}) & set(argv)
 
 
-def dispatch(argv, owns_console):
-    update.cleanup()
-    wizard = False
+def wants_window(argv, owns_console):
     if not argv:
-        if not console.interactive():
-            build_parser().print_help()
-            return 0
-        argv = console.ask_render_args(__version__)
-        if argv is None:
-            return 0
-        wizard = True
+        return True
+    return owns_console and len(argv) == 1 and Path(argv[0]).is_file()
+
+
+def open_window(argv, owns_console):
+    try:
+        from . import gui
+
+        return gui.run(argv, owns_console)
+    except Exception:
+        console.show()
+        traceback.print_exc()
+        build_parser().print_help()
+        if owns_console:
+            console.pause()
+        return 1
+
+
+def dispatch(argv):
+    update.cleanup()
     if argv[0] not in COMMANDS | GLOBAL_FLAGS:
         argv = ["render", *argv]
     args = build_parser().parse_args(argv)
@@ -129,10 +140,6 @@ def dispatch(argv, owns_console):
     if not args.track.is_file():
         print(f"track not found: {args.track}", file=sys.stderr)
         return 2
-    if wizard or owns_console:
-        args.output = args.output or console.default_output(args.track)
-        if args.photos == Path("media"):
-            args.photos = console.default_photos(args.track)
     try:
         make_edit(options_from(args))
     except (RuntimeError, ValueError) as error:
@@ -144,10 +151,14 @@ def dispatch(argv, owns_console):
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     owns_console = console.own_console()
+    if wants_window(argv, owns_console):
+        return open_window(argv, owns_console)
+    if owns_console:
+        console.show()
     if wants_update(argv) and update.auto():
         return update.relaunch(argv, owns_console)
     try:
-        code = dispatch(argv, owns_console)
+        code = dispatch(argv)
     except KeyboardInterrupt:
         code = 130
     except SystemExit as stop:
