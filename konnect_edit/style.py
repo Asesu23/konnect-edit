@@ -32,6 +32,8 @@ LAYOUTS = ("stack", "mix", "giant", "stack", "vertical")
 
 ENTRANCES = ("swing", "rise", "spin")
 
+HOOK_PAIRS = ((BLACK, RED), (WHITE, BLACK), (MAGENTA, BLACK))
+
 FLASH = (WHITE, RED, MAGENTA)
 STROBE = ((BLACK, RED), (WHITE, BLACK), (BLACK, MAGENTA), (RED, BLACK), (BLACK, WHITE), (MAGENTA, BLACK))
 
@@ -80,6 +82,9 @@ class Copy:
         head = ", ".join(p.strip().upper() for p in (self.headline, self.city, self.date) if p and p.strip())
         lines = [head, self.artist.strip(), self.venue.strip()]
         return "\n".join([line for line in lines if line] + ["", self.hashtags()])
+
+    def hook_words(self):
+        return [s.strip().upper() for s in (self.headline, self.city, self.date) if s and s.strip()]
 
     def footer(self):
         return [p.strip().upper() for p in (self.date, self.venue) if p and p.strip()]

@@ -25,6 +25,7 @@ class Options:
     max_div: int = 4
     strobe: bool = True
     mute: bool = False
+    hook: bool = True
     seed: int = 7
     copy: style.Copy = field(default_factory=style.Copy)
     log: callable = print
@@ -101,6 +102,7 @@ def make_edit(opt):
     cuts = timeline.build(
         np.maximum(beats - start, 0.0), energies, duration, opt.fps,
         card_seconds=opt.card, seed=opt.seed, max_div=opt.max_div, strobe=opt.strobe,
+        hook=len(opt.copy.hook_words()) if opt.hook else 0,
     )
     frames = cuts[-1].end
     log(f"seed {opt.seed}")

@@ -38,6 +38,7 @@ def build_parser():
     c.add_argument("--bpm", type=float, default=None, help="force a tempo instead of detecting it")
     c.add_argument("--beat-offset", type=float, default=0.0, help="shift the beat grid in seconds")
     c.add_argument("--max-div", type=int, choices=(1, 2, 4), default=4, help="max cuts per beat")
+    c.add_argument("--no-hook", action="store_true", help="skip the opening title words")
     c.add_argument("--no-strobe", action="store_true", help="disable strobe bursts and flash frames")
 
     t = r.add_argument_group("text")
@@ -73,6 +74,7 @@ def options_from(args):
         max_div=args.max_div,
         strobe=not args.no_strobe,
         mute=args.mute,
+        hook=not args.no_hook,
         seed=args.seed or 0,
         copy=Copy(args.headline, args.artist, args.city, args.date, args.venue, tuple(args.words)),
     )

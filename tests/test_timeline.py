@@ -62,11 +62,14 @@ def test_strobe_only_takes_the_end_of_a_beat():
     assert 0 < share < 0.2
 
 
-def test_video_opens_with_a_readable_title_card():
-    first = build()[0]
-    assert (first.kind, first.layout, first.start, first.flash, first.hot) == ("text", "card", 0, 0, False)
-    assert first.length >= 20
+def test_video_opens_with_the_title_words_on_the_first_beats():
+    cuts = build()
+    hook = [c for c in cuts if c.kind == "hook"]
+    assert cuts[0].kind == "hook" and cuts[0].start == 0 and cuts[0].flash == 0
+    assert [c.word for c in hook] == [0, 1, 2]
+    assert all(c.length >= 5 for c in hook)
+    assert sum(c.length for c in hook) >= 20
 
 
 def test_hook_can_be_disabled():
-    assert timeline.build(*build_args(), hook=False)[0].layout != "card"
+    assert all(c.kind != "hook" for c in timeline.build(*build_args(), hook=0))

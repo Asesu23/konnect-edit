@@ -48,6 +48,7 @@ class Window:
         checks = tk.Frame(self.root, bg=BLACK)
         checks.grid(row=11, column=1, sticky="w", pady=6)
         self.strobe = self.check(checks, "Strobe", True)
+        self.hook = self.check(checks, "Title intro", True)
         self.mute = self.check(checks, "Without sound", False)
         self.preview = self.check(checks, "Quick preview", False)
 
@@ -143,13 +144,14 @@ class Window:
             width=540 if self.preview.get() else 1080,
             strobe=self.strobe.get(),
             mute=self.mute.get(),
+            hook=self.hook.get(),
             copy=copy,
             log=self.log,
         )
 
     def remember(self):
         data = {label: variable.get() for label, variable in self.saved_fields.items()}
-        data.update({"Videos": str(self.videos()), "Strobe": self.strobe.get(), "Without sound": self.mute.get()})
+        data.update({"Videos": str(self.videos()), "Strobe": self.strobe.get(), "Without sound": self.mute.get(), "Title intro": self.hook.get()})
         console.save_settings(data)
 
     def render(self):

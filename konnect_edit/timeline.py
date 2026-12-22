@@ -18,6 +18,7 @@ class Cut:
     hot: bool
     flash: int
     flash_color: int
+    word: int = -1
 
     @property
     def length(self):
@@ -36,15 +37,15 @@ class _Slot:
 
 def divisions(energy, bar_pos, max_div):
     if energy < 0.3:
-        div = 1
-    elif energy < 0.62:
         div = 2 if bar_pos == 3 else 1
+    elif energy < 0.62:
+        div = 2
     else:
         div = max_div if bar_pos == 3 else 2
     return max(1, min(div, max_div))
 
 
-def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, strobe=True, hook=True):
+def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, strobe=True, hook=3):
     rng = random.Random(seed)
     total = int(math.ceil(duration * fps))
     card_start = total - int(round(card_seconds * fps)) if card_seconds > 0 else total
@@ -88,7 +89,7 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
         if card_seconds > 0 and slot.frame >= card_start:
             slot.card = True
     hook_end = next((s.frame for s in cleaned if s.beat >= 2), None)
-    hook = hook and hook_end is not None and hook_end < card_start - fps
+    hook = hook if hook_end is not None and hook_end < card_start - fps else 0
     if hook:
         cleaned = [cleaned[0]] + [s for s in cleaned[1:] if s.frame >= hook_end]
 
@@ -109,10 +110,13 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
             flash = flash_len
         seed_value = rng.randrange(1 << 30)
 
-        if n == 0 and hook:
-            kind, pair, tint, layout, invert = "text", style.CARD_PAIRS[0], "bw", "card", False
-            flash, hot = 0, False
-        elif slot.beat < 0:
+        if n == 0 and hook and (end - slot.frame) // 5 >= 1:
+            parts = min(hook, (end - slot.frame) // 5)
+            edges = [slot.frame + round((end - slot.frame) * k / parts) for k in range(parts + 1)]
+            for k in range(parts):
+                cuts.append(Cut(edges[k], edges[k + 1], "hook", k, "bw", "giant", False, seed_value, False, 0, 0, k))
+            continue
+        if slot.beat < 0:
             kind, pair, tint, layout, invert = "blank", 0, "bw", "stack", False
         elif slot.card:
             kind, layout, invert, tint = "card", "card", False, "bw"
