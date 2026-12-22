@@ -5,7 +5,7 @@ import pytest
 
 from PIL import Image
 
-from konnect_edit import audio, cli, media, pipeline, render, style, timeline, typeset
+from konnect_edit import audio, cli, effects, media, pipeline, render, style, timeline, typeset
 from konnect_edit.ffmpeg import ffmpeg_exe
 
 
@@ -89,6 +89,16 @@ def test_poster_entrance_is_animated(tmp_path, entrance):
     assert np.abs(renderer.frame(cut, 3).astype(int) - renderer.frame(cut, 75)).mean() > 20
 
 
+def test_hook_frames_show_a_title_word(renderer):
+    words = []
+    for k in range(3):
+        cut = timeline.Cut(0, 10, "hook", k, "bw", "giant", False, 11, False, 0, 0, k)
+        frame = renderer.frame(cut, 5)
+        assert frame.std(axis=(0, 1)).max() > 40
+        words.append(frame.tobytes())
+    assert len(set(words)) == 3
+
+
 def test_strobe_frames_keep_type_on_screen(renderer):
     cut = timeline.Cut(0, 8, "strobe", 0, "bw", "stack", False, 11, True, 0, 0)
     frames = [renderer.frame(cut, i) for i in range(cut.length)]
@@ -123,3 +133,34 @@ def test_mute_leaves_the_audio_out_of_the_file(tmp_path, mute):
 def test_caption_has_hashtags_for_the_event():
     copy = style.Copy(artist="Шайни, Flocka + 2 secret guests")
     assert copy.hashtags() == "#пермь #konnect #шайни #flocka #концерт #live"
+
+
+@pytest.mark.parametrize("layout", ["stack", "vertical", "giant"])
+def test_type_keeps_moving_inside_a_cut(renderer, layout):
+    cut = timeline.Cut(0, 12, "text", 0, "bw", layout, False, 10, False, 0, 0)
+    early = renderer.frame(cut, 3).astype(int)
+    late = renderer.frame(cut, 5).astype(int)
+    assert np.abs(early - late).mean() > 8
+
+
+def test_effects_keep_the_frame_shape_and_change_it():
+    rng = np.random.default_rng(1)
+    arr = rng.integers(0, 256, (192, 108, 3), dtype=np.uint8)
+    img = Image.fromarray(arr)
+    results = [
+        effects.rgb_shift(arr, 5), effects.wave(arr, 9, 1.0), effects.slices(arr, rng, 1.0),
+        effects.mirror(arr, 2), effects.halftone(arr, 6, style.RED, style.BLACK),
+        effects.xerox(arr, style.BLACK, style.WHITE, 105), effects.echo(img, 0.1),
+        np.asarray(effects.spin(img, 9)), effects.pixelate(arr, 7), effects.bloom(arr),
+        effects.scanlines(arr, 1),
+    ]
+    for result in results:
+        assert result.shape == arr.shape and result.dtype == np.uint8
+        assert (result != arr).any()
+
+
+@pytest.mark.parametrize("seed", [(look << 3) | (hit << 7) for look in range(7) for hit in range(5)])
+def test_every_effect_combination_renders(renderer, seed):
+    cut = timeline.Cut(0, 14, "photo", 0, "red", "stack", True, seed, True, 1, 0)
+    for i in (1, 4, 8):
+        assert renderer.frame(cut, i).shape == (192, 108, 3)

@@ -11,10 +11,12 @@ Defaults are set up for the KONNECT concert teaser in Perm on 22.01, but every p
 - **Beat detection without heavy dependencies.** Spectral flux onset detection, tempo estimation by autocorrelation and a drift-free beat grid fit, all in plain NumPy.
 - **Cuts strictly on the beat.** Cut density follows the energy of the music: one cut per beat in quiet parts, up to four per beat in fills before a downbeat.
 - **Poster aesthetic.** Photos are turned into raw flash shots with film grain, in black and white, red or magenta. Type segments repeat justified rows of a wide grotesque (Unbounded) mixed with a classic serif (PT Serif), or run a single word vertically across the frame.
+- **Constant motion.** Every cut hits with a punch zoom, shake and colour split, type rows scroll against each other, giant words run over the photos and some shots are sliced into three tinted bands.
+- **Effect stack.** Halftone raster, xerox threshold, mirrors, zoom echo, liquid waves, bloom, slice glitches, spins, pixel bursts, RGB split, scanlines and a point-and-shoot date stamp are mixed differently on every cut.
 - **Hard cuts only.** No crossfades or eased motion. Colour inversion, solid colour flashes, flickering full-frame words, jump-cut punch-ins and short glitch hits carry the rhythm.
 - **Unique variants.** Every render picks a random seed that changes the cut order, colours, text layouts and photo order. Render several videos in one run, and existing files are never overwritten.
 - **Poster reveal.** The poster flies in as a 3D card with motion blur, a light sweep, a soft shadow and a pulse on every beat.
-- **Built for TikTok.** The video opens with a readable title card, so the cover and the first second already say what the video is about. The default length is 15 seconds, and the poster reveal closes the video.
+- **Built for TikTok.** The video opens with the headline, city and date as three full-frame words on the first beats, so the first second already says what the video is about. The default length is 15 seconds, and the poster reveal closes the video.
 - **Sound handling.** TikTok may limit the reach of videos that carry copyrighted audio inside the file. `--mute` (or Without sound in the window) exports a silent video and tells you where the track starts, so you can pick the same sound in TikTok.
 - **Caption file.** Next to every video a `.txt` file is written with a caption and hashtags built from the event text.
 - **Photos and clips.** Drop images or videos into a folder. Videos play as moving shots starting at random points. A poster (the Poster field, `--poster`, or a file named `poster` or `afisha` in the media folder) is shown in full on the end card. Separate several artists with commas to give each one its own line. With no media it falls back to generated flash frames so you can still preview the pacing.
@@ -73,6 +75,7 @@ python main.py track.mp3 --count 5
 | `--bpm`, `--beat-offset` | auto | Override the detected tempo or nudge the grid |
 | `--max-div` | 4 | Maximum cuts per beat (1, 2 or 4) |
 | `--mute` | off | Export without sound |
+| `--no-hook` | off | Skip the opening title words |
 | `--no-strobe` | off | Disable strobe bursts and flash frames |
 | `--headline`, `--artist`, `--city` | KONNECT, ШАЙНИ, FLOCKAA + 2 SECRET GUESTS, ПЕРМЬ | Main text |
 | `--date`, `--venue` | 22.01, CONCERT HALL "СВОБОДА" | Shown in the patterns and on the title card |
