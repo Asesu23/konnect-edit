@@ -123,10 +123,10 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
             pair = style.CARD_PAIRS[card_index % len(style.CARD_PAIRS)]
             card_index += 1
             flash = flash_len * 2 if card_index == 1 else 0
-        elif strobe and bar_pos == 3 and hot and slot.sub >= slot.div // 2:
+        elif strobe and bar_pos == 3 and hot and slot.sub == slot.div - 1:
             kind, pair, tint, layout, invert = "strobe", 0, "bw", "stack", False
         else:
-            kind = "photo" if toggle % 2 == 0 else "text"
+            kind = "text" if toggle % 4 == 3 else "photo"
             toggle += 1
             pair = rng.choice(pairs)
             if pair == last_pair:

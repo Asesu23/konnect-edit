@@ -38,9 +38,12 @@ def test_card_closes_the_video():
     assert abs(card_frames - 60) <= 14
 
 
-def test_photo_and_text_alternate_outside_strobe():
-    kinds = [c.kind for c in build() if c.kind in ("photo", "text")]
-    assert all(a != b for a, b in zip(kinds, kinds[1:]))
+def test_media_fills_most_of_the_video_before_the_card():
+    cuts = [c for c in build(card=2.0) if c.kind != "card"]
+    share = sum(c.length for c in cuts if c.kind == "photo") / sum(c.length for c in cuts)
+    assert share > 0.6
+    kinds = [c.kind for c in cuts if c.kind in ("photo", "text")]
+    assert all(pair != ("text", "text") for pair in zip(kinds, kinds[1:]))
 
 
 def test_no_strobe_option_removes_strobe_cuts():

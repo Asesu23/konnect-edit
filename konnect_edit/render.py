@@ -208,12 +208,14 @@ class Renderer:
         variant = cut.seed % 5
         if variant == 1:
             arr = self._triptych(cut, i, arr)
-        elif variant != 4:
+        elif variant == 0:
             arr = self._overlay(cut, i, arr)
         return arr
 
     def _look(self, cut, i, img):
         look = (cut.seed >> 3) % 7
+        if 1 <= look <= 4 and i >= max(3, cut.length // 3):
+            return np.asarray(img)
         punch = math.exp(-i / 2.5)
         ink = style.TINTS[cut.tint][1] if cut.tint != "bw" else (style.RED, style.MAGENTA)[cut.seed % 2]
         if look == 0:
@@ -241,7 +243,7 @@ class Renderer:
             return arr
         force = math.exp(-since / 2.0)
         kind = (cut.seed >> 7) % 5
-        if since < 5:
+        if since < (3 if cut.kind == "photo" else 5):
             if kind == 0:
                 arr = effects.slices(arr, rng, force)
             elif kind == 1:
