@@ -28,11 +28,12 @@ def build_parser():
     r.add_argument("--preview", action="store_true", help="render at 540x960 for quick checks")
     r.add_argument("--fps", type=int, default=30)
     r.add_argument("--seed", type=int, default=None, help="repeat a specific variant (default: random)")
-    r.add_argument("--count", type=int, default=1, help="number of different videos to render")
+    r.add_argument("--count", type=int, default=1, help="number of different videos to render, post them days apart")
+    r.add_argument("--mute", action="store_true", help="export without sound and add the track in TikTok instead")
 
     c = r.add_argument_group("clip")
     c.add_argument("--start", type=float, default=None, help="clip start in seconds (default: a few bars before the drop)")
-    c.add_argument("--length", type=float, default=24.0, help="source seconds to use")
+    c.add_argument("--length", type=float, default=15.0, help="source seconds to use")
     c.add_argument("--pre-drop", type=float, default=4.0, help="seconds of build-up kept before the drop")
     c.add_argument("--bpm", type=float, default=None, help="force a tempo instead of detecting it")
     c.add_argument("--beat-offset", type=float, default=0.0, help="shift the beat grid in seconds")
@@ -71,6 +72,7 @@ def options_from(args):
         card=args.card,
         max_div=args.max_div,
         strobe=not args.no_strobe,
+        mute=args.mute,
         seed=args.seed or 0,
         copy=Copy(args.headline, args.artist, args.city, args.date, args.venue, tuple(args.words)),
     )

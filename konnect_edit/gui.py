@@ -48,6 +48,7 @@ class Window:
         checks = tk.Frame(self.root, bg=BLACK)
         checks.grid(row=11, column=1, sticky="w", pady=6)
         self.strobe = self.check(checks, "Strobe", True)
+        self.mute = self.check(checks, "Without sound", False)
         self.preview = self.check(checks, "Quick preview", False)
 
         self.render_button = self.button(self.root, "Render video", self.render, RED)
@@ -141,13 +142,14 @@ class Window:
             poster=Path(poster) if poster else None,
             width=540 if self.preview.get() else 1080,
             strobe=self.strobe.get(),
+            mute=self.mute.get(),
             copy=copy,
             log=self.log,
         )
 
     def remember(self):
         data = {label: variable.get() for label, variable in self.saved_fields.items()}
-        data.update({"Videos": str(self.videos()), "Strobe": self.strobe.get()})
+        data.update({"Videos": str(self.videos()), "Strobe": self.strobe.get(), "Without sound": self.mute.get()})
         console.save_settings(data)
 
     def render(self):

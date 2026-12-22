@@ -224,13 +224,15 @@ class Encoder:
         cmd = [
             ffmpeg_exe(), "-v", "error", "-y",
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", str(fps), "-i", "-",
-            "-i", str(audio_path),
-            "-map", "0:v", "-map", "1:a",
+        ]
+        if audio_path:
+            cmd += ["-i", str(audio_path), "-map", "0:v", "-map", "1:a"]
+        cmd += [
             "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p",
             "-profile:v", "high", "-r", str(fps),
             "-maxrate", str(maxrate), "-bufsize", str(maxrate * 2),
-            "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
-            str(path),
+            *(["-c:a", "aac", "-b:a", "192k", "-shortest"] if audio_path else ["-an"]),
+            "-movflags", "+faststart", str(path),
         ]
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
 

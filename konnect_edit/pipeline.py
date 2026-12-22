@@ -17,13 +17,14 @@ class Options:
     width: int = 1080
     fps: int = 30
     start: float = None
-    length: float = 24.0
+    length: float = 15.0
     pre_drop: float = 4.0
     bpm: float = None
     beat_offset: float = 0.0
     card: float = 4.0
     max_div: int = 4
     strobe: bool = True
+    mute: bool = False
     seed: int = 7
     copy: style.Copy = field(default_factory=style.Copy)
     log: callable = print
@@ -115,8 +116,10 @@ def make_edit(opt):
             log(f"{len(photos) - videos} photos and {videos} videos found")
         else:
             log("no media found, using generated flash frames (put photos or videos into the media folder)")
-        wav = Path(work) / "track.wav"
-        audio.write_wav(wav, audio.excerpt(stereo, audio.SAMPLE_RATE, start, end), audio.SAMPLE_RATE)
+        wav = None
+        if not opt.mute:
+            wav = Path(work) / "track.wav"
+            audio.write_wav(wav, audio.excerpt(stereo, audio.SAMPLE_RATE, start, end), audio.SAMPLE_RATE)
         renderer = render.Renderer(width, height, opt.fps, photos, opt.copy, opt.seed, poster,
                                    style.ENTRANCES[opt.seed % len(style.ENTRANCES)])
         encoder = render.Encoder(opt.output, width, height, opt.fps, wav)
@@ -130,5 +133,10 @@ def make_edit(opt):
                         log(f"{100 * done // frames}%")
         finally:
             encoder.close()
+    notes = [opt.copy.caption()]
+    if opt.mute:
+        notes += ["", f"Sound: pick the track in TikTok and start it at {int(start) // 60}:{start % 60:04.1f}"]
+        log(f"no sound in the file, start the TikTok sound at {int(start) // 60}:{start % 60:04.1f}")
+    opt.output.with_suffix(".txt").write_text("\n".join(notes) + "\n", encoding="utf-8")
     log(f"saved {opt.output}")
     return opt.output

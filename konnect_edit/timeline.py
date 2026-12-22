@@ -44,7 +44,7 @@ def divisions(energy, bar_pos, max_div):
     return max(1, min(div, max_div))
 
 
-def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, strobe=True):
+def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, strobe=True, hook=True):
     rng = random.Random(seed)
     total = int(math.ceil(duration * fps))
     card_start = total - int(round(card_seconds * fps)) if card_seconds > 0 else total
@@ -63,7 +63,9 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
             frame = int(round((t0 + (t1 - t0) * s / div) * fps))
             slots.append(_Slot(frame, i, s, div, float(energies[i])))
 
-    if not slots or slots[0].frame > 0:
+    if slots and hook:
+        slots[0].frame = 0
+    elif not slots or slots[0].frame > 0:
         slots.insert(0, _Slot(0, -1, 0, 1, 0.0))
 
     cleaned = []
@@ -85,6 +87,10 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
     for slot in cleaned:
         if card_seconds > 0 and slot.frame >= card_start:
             slot.card = True
+    hook_end = next((s.frame for s in cleaned if s.beat >= 2), None)
+    hook = hook and hook_end is not None and hook_end < card_start - fps
+    if hook:
+        cleaned = [cleaned[0]] + [s for s in cleaned[1:] if s.frame >= hook_end]
 
     cuts = []
     toggle = 0
@@ -103,7 +109,10 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
             flash = flash_len
         seed_value = rng.randrange(1 << 30)
 
-        if slot.beat < 0:
+        if n == 0 and hook:
+            kind, pair, tint, layout, invert = "text", style.CARD_PAIRS[0], "bw", "card", False
+            flash, hot = 0, False
+        elif slot.beat < 0:
             kind, pair, tint, layout, invert = "blank", 0, "bw", "stack", False
         elif slot.card:
             kind, layout, invert, tint = "card", "card", False, "bw"

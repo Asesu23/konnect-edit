@@ -67,5 +67,19 @@ class Copy:
         items = [self.headline, *self.artists(), self.city, self.date, *self.extra]
         return [s.strip().upper() for s in items if s and s.strip()]
 
+    def hashtags(self):
+        names = [self.city, self.headline, *(a for a in self.artists() if not a.startswith("+"))]
+        found = []
+        for name in (*names, "концерт", "live"):
+            tag = re.sub(r"\W+", "", name.lower())
+            if tag and tag not in found:
+                found.append(tag)
+        return " ".join("#" + tag for tag in found)
+
+    def caption(self):
+        head = ", ".join(p.strip().upper() for p in (self.headline, self.city, self.date) if p and p.strip())
+        lines = [head, self.artist.strip(), self.venue.strip()]
+        return "\n".join([line for line in lines if line] + ["", self.hashtags()])
+
     def footer(self):
         return [p.strip().upper() for p in (self.date, self.venue) if p and p.strip()]

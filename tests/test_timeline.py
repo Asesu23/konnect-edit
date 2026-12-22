@@ -9,6 +9,12 @@ def build(seed=7, card=2.0, strobe=True):
     return timeline.build(beats, energy, 12.0, 30, card_seconds=card, seed=seed, strobe=strobe)
 
 
+def build_args():
+    beats = np.arange(0, 11.5, 0.4348)
+    energy = np.clip(np.linspace(0.1, 1.3, len(beats)), 0, 1)
+    return beats, energy, 12.0, 30
+
+
 def test_cuts_cover_every_frame_without_gaps():
     cuts = build()
     assert cuts[0].start == 0
@@ -54,3 +60,13 @@ def test_strobe_only_takes_the_end_of_a_beat():
     cuts = build(card=0)
     share = sum(c.length for c in cuts if c.kind == "strobe") / cuts[-1].end
     assert 0 < share < 0.2
+
+
+def test_video_opens_with_a_readable_title_card():
+    first = build()[0]
+    assert (first.kind, first.layout, first.start, first.flash, first.hot) == ("text", "card", 0, 0, False)
+    assert first.length >= 20
+
+
+def test_hook_can_be_disabled():
+    assert timeline.build(*build_args(), hook=False)[0].layout != "card"

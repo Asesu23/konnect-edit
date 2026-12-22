@@ -5,7 +5,7 @@ import pytest
 
 from PIL import Image
 
-from konnect_edit import cli, media, pipeline, render, style, timeline, typeset
+from konnect_edit import audio, cli, media, pipeline, render, style, timeline, typeset
 from konnect_edit.ffmpeg import ffmpeg_exe
 
 
@@ -102,3 +102,24 @@ def test_batch_gives_every_video_its_own_seed_and_file(tmp_path):
         options.output.write_bytes(b"x")
         seen.append((options.seed, options.output.name))
     assert seen == [(10, "a.mp4"), (11, "a-2.mp4"), (12, "a-3.mp4")]
+
+
+def audio_streams(path):
+    proc = subprocess.run([ffmpeg_exe(), "-hide_banner", "-i", str(path)], capture_output=True)
+    return proc.stderr.decode(errors="replace").count("Audio:")
+
+
+@pytest.mark.parametrize("mute", [False, True])
+def test_mute_leaves_the_audio_out_of_the_file(tmp_path, mute):
+    track = tmp_path / "click.wav"
+    audio.write_wav(track, audio.click_track(138, 8.0), audio.SAMPLE_RATE)
+    options = pipeline.Options(track=track, output=tmp_path / "out.mp4", width=108, fps=24, start=0.0,
+                               length=5.0, card=1.0, mute=mute, log=lambda *_: None)
+    pipeline.make_edit(options)
+    assert audio_streams(options.output) == (0 if mute else 1)
+    assert options.output.with_suffix(".txt").read_text(encoding="utf-8").startswith("KONNECT, ПЕРМЬ, 22.01")
+
+
+def test_caption_has_hashtags_for_the_event():
+    copy = style.Copy(artist="Шайни, Flocka + 2 secret guests")
+    assert copy.hashtags() == "#пермь #konnect #шайни #flocka #концерт #live"

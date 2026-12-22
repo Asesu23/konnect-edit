@@ -14,6 +14,9 @@ Defaults are set up for the KONNECT concert teaser in Perm on 22.01, but every p
 - **Hard cuts only.** No crossfades or eased motion. Colour inversion, solid colour flashes, flickering full-frame words, jump-cut punch-ins and short glitch hits carry the rhythm.
 - **Unique variants.** Every render picks a random seed that changes the cut order, colours, text layouts and photo order. Render several videos in one run, and existing files are never overwritten.
 - **Poster reveal.** The poster flies in as a 3D card with motion blur, a light sweep, a soft shadow and a pulse on every beat.
+- **Built for TikTok.** The video opens with a readable title card, so the cover and the first second already say what the video is about. The default length is 15 seconds, and the poster reveal closes the video.
+- **Sound handling.** TikTok may limit the reach of videos that carry copyrighted audio inside the file. `--mute` (or Without sound in the window) exports a silent video and tells you where the track starts, so you can pick the same sound in TikTok.
+- **Caption file.** Next to every video a `.txt` file is written with a caption and hashtags built from the event text.
 - **Photos and clips.** Drop images or videos into a folder. Videos play as moving shots starting at random points. A poster (the Poster field, `--poster`, or a file named `poster` or `afisha` in the media folder) is shown in full on the end card. Separate several artists with commas to give each one its own line. With no media it falls back to generated flash frames so you can still preview the pacing.
 - **Desktop window.** Start the binary without arguments to pick one or more tracks and the media folder, set the number of videos, edit the event text and watch the render progress. The last used settings are remembered.
 - **Automatic updates.** Every commit publishes a release. The binary checks for it on start, verifies the SHA-256 checksum, replaces itself and continues with the new version.
@@ -65,10 +68,11 @@ python main.py track.mp3 --count 5
 | `--seed` | random | Repeat a specific variant, the seed is printed during rendering |
 | `--count` | 1 | Number of different videos to render |
 | `--start` | auto | Clip start in seconds, snapped to the beat grid. Auto picks a few bars before the loudest entry of the track |
-| `--length` | 24 | Seconds of the source track to use |
+| `--length` | 15 | Seconds of the source track to use |
 | `--pre-drop` | 4 | Build-up kept before the drop in auto mode |
 | `--bpm`, `--beat-offset` | auto | Override the detected tempo or nudge the grid |
 | `--max-div` | 4 | Maximum cuts per beat (1, 2 or 4) |
+| `--mute` | off | Export without sound |
 | `--no-strobe` | off | Disable strobe bursts and flash frames |
 | `--headline`, `--artist`, `--city` | KONNECT, ШАЙНИ, FLOCKAA + 2 SECRET GUESTS, ПЕРМЬ | Main text |
 | `--date`, `--venue` | 22.01, CONCERT HALL "СВОБОДА" | Shown in the patterns and on the title card |
