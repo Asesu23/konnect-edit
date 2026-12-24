@@ -1,4 +1,3 @@
-import math
 import subprocess
 
 import numpy as np
@@ -9,7 +8,7 @@ from .poster import PosterScene
 from .ffmpeg import ffmpeg_exe
 
 GRAIN_BANK = 6
-GRAIN_SIGMA = 14
+GRAIN_SIGMA = 18
 
 
 def cover(img, w, h, rng):
@@ -58,10 +57,6 @@ class Shot:
         return self.image
 
 
-def n_half(cut):
-    return cut.length // 2 if cut.length >= 10 else cut.length
-
-
 class Renderer:
     def __init__(self, width, height, fps, photos, copy, seed=7, poster=None, entrance="swing"):
         self.w, self.h, self.fps = width, height, fps
@@ -70,8 +65,6 @@ class Renderer:
         self.words = copy.words() or ["KONNECT"]
         self.hook_words = copy.hook_words() or self.words[:1]
         self.hook_images = {}
-        self.overlays = {}
-        self.stamp = None
         self.rng = np.random.default_rng(seed)
         self.deck = []
         self.last_photo = None
@@ -89,7 +82,7 @@ class Renderer:
         ]
         yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
         r = np.sqrt(((xx - 0.5 * width) / (0.75 * width)) ** 2 + ((yy - 0.42 * height) / (0.62 * height)) ** 2)
-        self.flash_mask = np.clip(1.18 - 0.5 * r ** 1.8, 0.4, 1.18).astype(np.float32)
+        self.flash_mask = np.clip(1.25 - 0.62 * r ** 1.8, 0.35, 1.25).astype(np.float32)
 
     def _next_photo(self):
         if not self.photos:
@@ -149,7 +142,7 @@ class Renderer:
         def grade(frame):
             g = np.asarray(frame, dtype=np.float32) / 255.0
             g = np.clip((g - lo) / max(hi - lo, 1e-3), 0.0, 1.0) * self.flash_mask
-            g = np.clip((g - 0.46) * 1.35 + 0.5, 0.0, 1.0)
+            g = np.clip((g - 0.47) * 1.55 + 0.5, 0.0, 1.0)
             return Image.fromarray(table[(g * 255).astype(np.uint8)])
 
         return Shot(frames, grade)
@@ -173,147 +166,12 @@ class Renderer:
                 self.bases[key] = self._text_base(cut, swap)
         return self.bases[key]
 
-    def _hook(self, cut, i):
+    def _hook(self, cut):
         key = cut.word % len(self.hook_words)
         if key not in self.hook_images:
             pair = style.HOOK_PAIRS[key % len(style.HOOK_PAIRS)]
             self.hook_images[key] = typeset.giant(self.w, self.h, self.hook_words[key], pair)
-        punch = math.exp(-i / 1.8)
-        img = effects.zoom(self.hook_images[key], 1.0 + 0.22 * punch + 0.006 * i)
-        if cut.start > 0:
-            img = effects.aberration(img, 0.03 * punch)
-        return np.asarray(img)
-
-    def _photo(self, cut, i, img, rng):
-        n = cut.length
-        punch = math.exp(-i / 1.8)
-        drift = i / max(1, n - 1)
-        zoom = 1.02 + 0.1 * (drift if cut.seed % 2 else 1.0 - drift) + 0.18 * punch
-        if n >= 6 and i >= n // 2:
-            zoom += 0.16
-        dx = dy = 0.0
-        hit = cut.hot or cut.flash > 0
-        if hit:
-            amp = self.w * 0.045 * math.exp(-i / 3.0)
-            dx, dy = rng.uniform(-amp, amp, 2)
-            zoom = max(zoom, 1.0 + 2.4 * amp / self.w)
-        img = effects.zoom(img, zoom, dx, dy)
-        since = i - cut.flash
-        if hit and since < 2:
-            img = effects.zoom_blur(img, 0.05)
-        img = effects.aberration(img, 0.035 * punch)
-        arr = self._look(cut, i, img)
-        if cut.invert and 2 <= since < 4:
-            arr = tone_table(cut.tint)[255 - arr.max(axis=2)]
-        variant = cut.seed % 5
-        if variant == 1:
-            arr = self._triptych(cut, i, arr)
-        elif variant == 0:
-            arr = self._overlay(cut, i, arr)
-        return arr
-
-    def _look(self, cut, i, img):
-        look = (cut.seed >> 3) % 7
-        if 1 <= look <= 4 and i >= max(3, cut.length // 3):
-            return np.asarray(img)
-        punch = math.exp(-i / 2.5)
-        ink = style.TINTS[cut.tint][1] if cut.tint != "bw" else (style.RED, style.MAGENTA)[cut.seed % 2]
-        if look == 0:
-            return effects.echo(img, 0.05 + 0.09 * punch + 0.004 * i)
-        arr = np.asarray(img)
-        if look == 1:
-            return effects.halftone(arr, max(5, self.w // 75), ink, style.BLACK)
-        if look == 2:
-            paper = style.WHITE if (i // 3) % 2 == 0 else ink
-            return effects.xerox(arr, style.BLACK, paper, 105)
-        if look == 3:
-            return effects.mirror(arr, (cut.seed >> 9) % 3)
-        if look == 4:
-            return effects.wave(arr, self.w * (0.02 + 0.08 * punch), i * 0.9)
-        if look == 5:
-            return effects.bloom(arr)
-        if (i // 3) % 2:
-            names = [name for name in ("bw", "red", "magenta") if name != cut.tint]
-            return tone_table(names[(i // 6) % 2])[arr.max(axis=2)]
-        return arr
-
-    def _hit(self, cut, i, arr, rng):
-        since = i - cut.flash if cut.kind != "strobe" else i % 4
-        if since < 0:
-            return arr
-        force = math.exp(-since / 2.0)
-        kind = (cut.seed >> 7) % 5
-        if since < (3 if cut.kind == "photo" else 5):
-            if kind == 0:
-                arr = effects.slices(arr, rng, force)
-            elif kind == 1:
-                arr = effects.wave(arr, self.w * 0.16 * force, since * 2.1, 7.0)
-            elif kind == 2:
-                turn = (1 if cut.seed % 2 else -1) * 13.0 * force
-                arr = np.asarray(effects.spin(Image.fromarray(arr), turn))
-            elif kind == 3:
-                arr = effects.pixelate(arr, int(self.w / 14 * force))
-            else:
-                arr = effects.echo(Image.fromarray(arr), 0.14 * force)
-        arr = effects.rgb_shift(arr, int(self.w * (0.045 * force + 0.004)), int(self.h * 0.006 * force))
-        if i >= n_half(cut) and i < n_half(cut) + 2:
-            arr = effects.slices(arr, rng, 0.6)
-        return arr
-
-    def _stamp(self, arr):
-        if self.stamp is None:
-            text = self.copy.date.strip() or self.words[0]
-            mask = typeset.word_mask(text, "sans", int(self.w * 0.24))
-            ys, xs = np.nonzero(np.asarray(mask) > 127)
-            self.stamp = (ys + int(self.h * 0.79), xs + int(self.w * 0.68))
-        ys, xs = self.stamp
-        out = np.array(arr)
-        out[ys, xs] = style.RED
-        return out
-
-    def _triptych(self, cut, i, arr):
-        third = self.h // 3
-        band = arr[self.h // 6 : self.h // 6 + third]
-        light = band.max(axis=2)
-        others = [name for name in ("bw", "red", "magenta") if name != cut.tint]
-        out = np.zeros_like(arr)
-        shift = int(self.w * 0.018 * i + self.w * 0.3 * math.exp(-i / 1.8))
-        out[:third] = np.roll(tone_table(others[0])[light], shift, axis=1)
-        out[third : 2 * third] = band
-        out[2 * third : 3 * third] = np.roll(tone_table(others[1])[light], -shift, axis=1)
-        return out
-
-    def _overlay(self, cut, i, arr):
-        mode = (cut.seed // 5) % 3
-        word = self.words[(cut.seed // 15) % len(self.words)]
-        if (word, mode) not in self.overlays:
-            self.overlays[(word, mode)] = typeset.overlay(self.w, self.h, word, mode)
-        layer, bands = self.overlays[(word, mode)]
-        shift = int(self.w * 0.02 * i + self.w * 0.3 * math.exp(-i / 1.8))
-        alpha = np.asarray(layer)
-        alpha = effects.scroll(alpha, bands, shift, axis=0 if mode == 1 else 1)
-        if cut.tint == "bw":
-            color = style.RED if cut.seed % 2 else style.MAGENTA
-        else:
-            color = style.WHITE
-        out = np.array(arr)
-        ys, xs = np.nonzero(alpha)
-        weight = alpha[ys, xs].astype(np.float32)[:, None] / 255.0
-        out[ys, xs] = (out[ys, xs] * (1.0 - weight) + np.array(color, dtype=np.float32) * weight).astype(np.uint8)
-        return out
-
-    def _text(self, cut, i, img):
-        punch = math.exp(-i / 1.6)
-        shift = int(self.w * 0.022 * i + self.w * 0.28 * punch)
-        arr = np.asarray(img)
-        if img.info.get("columns"):
-            arr = effects.scroll(arr, img.info["columns"], shift, axis=0)
-        elif img.info.get("rows"):
-            arr = effects.scroll(arr, img.info["rows"], shift, axis=1)
-        out = effects.zoom(Image.fromarray(arr), 1.0 + 0.1 * punch + 0.002 * i)
-        if cut.hot:
-            out = effects.aberration(out, 0.025 * punch)
-        return np.asarray(out)
+        return np.asarray(self.hook_images[key])
 
     def _strobe(self, cut, i):
         step = (cut.seed + i // 2) % len(style.STROBE)
@@ -344,34 +202,27 @@ class Renderer:
         if i < cut.flash:
             return self._finish(self._solid(style.FLASH[cut.flash_color % len(style.FLASH)]), rng, 0.3)
         if cut.kind == "hook":
-            return self._finish(self._hit(cut, i, self._hook(cut, i), rng), rng, 0.35)
+            return self._finish(self._hook(cut), rng, 0.35)
         if cut.kind == "strobe":
             if self.bases_for != cut.start:
                 self.bases = {}
                 self.bases_for = cut.start
-            frame = Image.fromarray(self._strobe(cut, i))
-            arr = np.asarray(effects.zoom(frame, 1.0 + 0.14 * ((i // 2) % 2)))
-            return self._finish(self._hit(cut, i, arr, rng), rng, 0.35)
+            return self._finish(self._strobe(cut, i), rng, 0.35)
 
         second_half = n >= 6 and i >= n // 2
-        swap = cut.kind == "text" and second_half and cut.seed % 3 != 0
-        img = self._base(cut, swap)
-        if cut.kind == "photo":
-            arr = self._photo(cut, i, img.frame(i), rng)
-        elif cut.kind == "text":
-            arr = self._text(cut, i, img)
-        else:
-            arr = np.asarray(img)
-        arr = self._hit(cut, i, arr, rng)
-        if cut.kind == "photo":
-            arr = effects.scanlines(arr, i)
-            if cut.seed % 3 == 1:
-                arr = self._stamp(arr)
-        if cut.kind == "photo" and i == cut.flash:
+        img = self._base(cut, cut.kind == "text" and second_half)
+        if cut.kind != "photo":
+            return self._finish(np.asarray(img), rng, 0.3)
+        img = img.frame(i)
+        if n >= 8 and second_half and cut.seed % 3 == 0:
+            img = effects.zoom(img, 1.3, 0.0, -self.h * 0.04)
+        arr = np.asarray(img)
+        since = i - cut.flash
+        if cut.invert and 2 <= since < 4:
+            arr = tone_table(cut.tint)[255 - arr.max(axis=2)]
+        elif since == 0:
             arr = np.minimum(arr.astype(np.uint16) * 3 // 2, 255).astype(np.uint8)
-        if cut.hot and i - cut.flash < 3 and cut.seed % 3 == 0:
-            arr = effects.glitch(arr, rng)
-        return self._finish(arr, rng, 1.0 if cut.kind == "photo" else 0.3)
+        return self._finish(arr, rng, 1.0)
 
 
 class Encoder:

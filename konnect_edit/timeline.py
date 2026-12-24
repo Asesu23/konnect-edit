@@ -35,14 +35,13 @@ class _Slot:
     card: bool = False
 
 
+POSITIONS = {1: (0.0,), 2: (0.0, 0.75), 4: (0.0, 0.25, 0.5, 0.75)}
+
+
 def divisions(energy, bar_pos, max_div):
-    if energy < 0.3:
-        div = 2 if bar_pos == 3 else 1
-    elif energy < 0.62:
-        div = 2
-    else:
-        div = max_div if bar_pos == 3 else 2
-    return max(1, min(div, max_div))
+    div = 4 if energy >= 0.62 and bar_pos == 3 else 2
+    limit = max(1, min(div, max_div))
+    return max(d for d in POSITIONS if d <= limit)
 
 
 def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, strobe=True, hook=3):
@@ -58,10 +57,10 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
             break
         t1 = beats[i + 1] if i + 1 < len(beats) else duration
         div = divisions(float(energies[i]), i % 4, max_div)
-        while div > 1 and (t1 - t0) * fps / div < 2.0:
+        while div > 1 and (t1 - t0) * fps / 4 < 2.0:
             div //= 2
-        for s in range(div):
-            frame = int(round((t0 + (t1 - t0) * s / div) * fps))
+        for s, position in enumerate(POSITIONS[div]):
+            frame = int(round((t0 + (t1 - t0) * position) * fps))
             slots.append(_Slot(frame, i, s, div, float(energies[i])))
 
     if slots and hook:
@@ -94,7 +93,6 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
         cleaned = [cleaned[0]] + [s for s in cleaned[1:] if s.frame >= hook_end]
 
     cuts = []
-    toggle = 0
     photo_index = rng.randrange(len(style.TINT_CYCLE))
     last_pair = -1
     card_index = 0
@@ -126,8 +124,7 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
         elif strobe and bar_pos == 3 and hot and slot.sub == slot.div - 1:
             kind, pair, tint, layout, invert = "strobe", 0, "bw", "stack", False
         else:
-            kind = "text" if toggle % 4 == 3 else "photo"
-            toggle += 1
+            kind = "photo" if slot.sub % 2 == 0 else "text"
             pair = rng.choice(pairs)
             if pair == last_pair:
                 pair = next((p for p in pairs if p != last_pair), pair)

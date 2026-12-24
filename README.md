@@ -10,10 +10,8 @@ Defaults are set up for the KONNECT concert teaser in Perm on 22.01, but every p
 
 - **Beat detection without heavy dependencies.** Spectral flux onset detection, tempo estimation by autocorrelation and a drift-free beat grid fit, all in plain NumPy.
 - **Cuts strictly on the beat.** Cut density follows the energy of the music: one cut per beat in quiet parts, up to four per beat in fills before a downbeat.
-- **Poster aesthetic.** Photos are turned into raw flash shots with film grain, in black and white, red or magenta. Type segments repeat justified rows of a wide grotesque (Unbounded) mixed with a classic serif (PT Serif), or run a single word vertically across the frame.
-- **Constant motion.** Every cut hits with a punch zoom, shake and colour split, type rows scroll against each other, giant words run over the photos and some shots are sliced into three tinted bands.
-- **Effect stack.** Halftone raster, xerox threshold, mirrors, zoom echo, liquid waves, bloom, slice glitches, spins, pixel bursts, RGB split, scanlines and a point-and-shoot date stamp are mixed differently on every cut.
-- **Hard cuts only.** No crossfades or eased motion. Colour inversion, solid colour flashes, flickering full-frame words, jump-cut punch-ins and short glitch hits carry the rhythm.
+- **Poster aesthetic.** Photos are turned into raw flash shots with film grain, in black and white or red. Type segments repeat justified rows of a wide grotesque (Unbounded) mixed with a classic serif (PT Serif), or run a single word vertically across the frame.
+- **Hard cuts only.** No transitions or motion effects. Media and type alternate on the beat grid, with photos holding three quarters of each beat. Colour inversion, solid colour flashes and flickering full-frame words carry the strobe.
 - **Unique variants.** Every render picks a random seed that changes the cut order, colours, text layouts and photo order. Render several videos in one run, and existing files are never overwritten.
 - **Poster reveal.** The poster flies in as a 3D card with motion blur, a light sweep, a soft shadow and a pulse on every beat.
 - **Built for TikTok.** The video opens with the headline, city and date as three full-frame words on the first beats, so the first second already says what the video is about. The default length is 15 seconds, and the poster reveal closes the video.
@@ -100,7 +98,7 @@ track ──> decode (ffmpeg) ──> onset envelope ──> tempo + beat grid
 | `konnect_edit/timeline.py` | Turns beats and energy into a deterministic list of cuts |
 | `konnect_edit/typeset.py` | Justified type patterns and the title card |
 | `konnect_edit/render.py` | Photo treatment, grain, flashes, ffmpeg encoder |
-| `konnect_edit/effects.py` | Punch-in zoom, chromatic aberration, glitch bands |
+| `konnect_edit/effects.py` | Zoom and chromatic aberration |
 | `konnect_edit/poster.py` | Animated poster reveal |
 | `konnect_edit/pipeline.py` | Ties the steps together |
 | `konnect_edit/gui.py` | Desktop window (Tkinter) |

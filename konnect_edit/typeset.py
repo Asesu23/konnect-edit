@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 from . import style
 
@@ -36,11 +36,9 @@ def pick(rng, items):
 
 def draw_rows(canvas, rows, y, bg, fg, accent):
     draw = ImageDraw.Draw(canvas)
-    bands = canvas.info.setdefault("rows", [])
     for i, mask in enumerate(rows):
         if y >= canvas.height:
             break
-        bands.append((max(0, y - GAP // 2), min(canvas.height, max(0, y + mask.height + GAP // 2))))
         slot = i % 6
         color = fg
         if slot in (1, 4):
@@ -55,11 +53,9 @@ def draw_rows(canvas, rows, y, bg, fg, accent):
 
 def draw_columns(canvas, cols, x, bg, fg, accent):
     draw = ImageDraw.Draw(canvas)
-    bands = canvas.info.setdefault("columns", [])
     for i, mask in enumerate(cols):
         if x >= canvas.width:
             break
-        bands.append((max(0, x - GAP // 2), min(canvas.width, max(0, x + mask.width + GAP // 2))))
         slot = i % 6
         color = fg
         if slot in (1, 4):
@@ -153,42 +149,9 @@ def giant(w, h, word, pair):
     y = (h - mask.height) // 2
     canvas = Image.new("RGB", (w, h), bg)
     for _ in range(count):
-        canvas.info.setdefault("columns", []).append((max(0, x - GAP // 2), min(w, x + mask.width + GAP // 2)))
         canvas.paste(fg, (x, y, x + mask.width, y + mask.height), mask)
         x += mask.width + GAP
     return canvas
-
-
-def overlay(w, h, word, mode):
-    layer = Image.new("L", (w, h), 0)
-    bands = []
-    if mode == 1:
-        mask = word_mask(word, "sans", h - 2 * MARGIN).rotate(90, expand=True)
-        limit = int(w * 0.38)
-        if mask.width > limit:
-            mask = mask.resize((limit, mask.height), Image.LANCZOS)
-        layer.paste(mask, (MARGIN, (h - mask.height) // 2))
-        return layer, [(0, MARGIN + mask.width + GAP)]
-    mask = word_mask(word, "sans" if mode == 0 else "serif", w - 2 * MARGIN)
-    if mode == 0:
-        padded = Image.new("L", (mask.width + 16, mask.height + 16), 0)
-        padded.paste(mask, (8, 8))
-        size = max(3, w // 180 * 2 + 1)
-        mask = ImageChops.subtract(padded.filter(ImageFilter.MaxFilter(size)), padded)
-        y = MARGIN
-        while y + mask.height < h:
-            layer.paste(mask, ((w - mask.width) // 2, y))
-            bands.append((y, y + mask.height))
-            y += mask.height + GAP
-    else:
-        y = int(h * 0.64)
-        for _ in range(2):
-            if y + mask.height > h:
-                break
-            layer.paste(mask, ((w - mask.width) // 2, y))
-            bands.append((y, y + mask.height))
-            y += mask.height + GAP
-    return layer, bands
 
 
 def compose(layout, w, h, words, copy, pair, rng):

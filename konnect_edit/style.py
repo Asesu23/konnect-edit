@@ -27,7 +27,7 @@ TINTS = {
     "red": (BLACK, RED, (255, 214, 214)),
     "magenta": (BLACK, MAGENTA, (255, 218, 246)),
 }
-TINT_CYCLE = ("bw", "red", "bw", "magenta", "red")
+TINT_CYCLE = ("bw", "red")
 LAYOUTS = ("stack", "mix", "giant", "stack", "vertical")
 
 ENTRANCES = ("swing", "rise", "spin")

@@ -38,12 +38,11 @@ def test_card_closes_the_video():
     assert abs(card_frames - 60) <= 14
 
 
-def test_media_fills_most_of_the_video_before_the_card():
-    cuts = [c for c in build(card=2.0) if c.kind != "card"]
+def test_media_and_type_alternate_and_media_holds_longer():
+    cuts = [c for c in timeline.build(*build_args(), card_seconds=2.0, strobe=False) if c.kind in ("photo", "text")]
+    assert all(a.kind != b.kind for a, b in zip(cuts, cuts[1:]))
     share = sum(c.length for c in cuts if c.kind == "photo") / sum(c.length for c in cuts)
     assert share > 0.6
-    kinds = [c.kind for c in cuts if c.kind in ("photo", "text")]
-    assert all(pair != ("text", "text") for pair in zip(kinds, kinds[1:]))
 
 
 def test_no_strobe_option_removes_strobe_cuts():
@@ -52,10 +51,10 @@ def test_no_strobe_option_removes_strobe_cuts():
 
 
 def test_divisions_scale_with_energy():
-    assert timeline.divisions(0.1, 0, 4) == 1
-    assert timeline.divisions(0.5, 3, 4) == 2
-    assert timeline.divisions(0.9, 3, 4) == 4
+    assert timeline.divisions(0.1, 0, 4) == 2
     assert timeline.divisions(0.9, 0, 4) == 2
+    assert timeline.divisions(0.9, 3, 4) == 4
+    assert timeline.divisions(0.9, 3, 3) == 2
     assert timeline.divisions(0.9, 3, 1) == 1
 
 
