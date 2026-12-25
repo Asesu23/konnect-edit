@@ -168,8 +168,27 @@ def find_drop(mono, rate):
     return float(idx[int(np.argmax(score[:limit]))] * 0.25)
 
 
+def master(clip, sr, knee=0.55, ceiling=0.75):
+    if not len(clip):
+        return clip
+    block = max(1, sr // 20)
+    power = (clip ** 2).mean(axis=1)
+    count = int(np.ceil(len(power) / block))
+    level = np.sqrt(np.array([power[k * block:(k + 1) * block].mean() for k in range(count)]))
+    loud = np.percentile(level, 90)
+    if loud < 1e-4:
+        return clip
+    gain = np.clip((loud / np.maximum(level, 1e-6)) ** 0.7, 1.0, 3.0)
+    gain = smooth(np.pad(gain, 4, mode="edge"), 7)[4:-4]
+    curve = np.interp(np.arange(len(clip)), np.arange(count) * block + block / 2, gain)
+    out = clip * (curve * max(1.0, 0.27 / loud))[:, None]
+    size = np.abs(out)
+    soft = knee + (ceiling - knee) * np.tanh((size - knee) / (ceiling - knee))
+    return (np.sign(out) * np.where(size > knee, soft, size)).astype(np.float32)
+
+
 def excerpt(stereo, sr, start, end):
-    out = stereo[int(round(start * sr)) : int(round(end * sr))].astype(np.float32)
+    out = master(stereo[int(round(start * sr)) : int(round(end * sr))].astype(np.float32), sr)
     fade_in = min(int(0.004 * sr), len(out))
     fade_out = min(int(0.35 * sr), len(out))
     if fade_in:

@@ -34,7 +34,7 @@ def build_parser():
     c = r.add_argument_group("clip")
     c.add_argument("--start", type=float, default=None, help="clip start in seconds (default: a few bars before the drop)")
     c.add_argument("--length", type=float, default=15.0, help="source seconds to use")
-    c.add_argument("--pre-drop", type=float, default=4.0, help="seconds of build-up kept before the drop")
+    c.add_argument("--pre-drop", type=float, default=1.8, help="seconds of build-up kept before the drop")
     c.add_argument("--bpm", type=float, default=None, help="force a tempo instead of detecting it")
     c.add_argument("--beat-offset", type=float, default=0.0, help="shift the beat grid in seconds")
     c.add_argument("--max-div", type=int, choices=(1, 2, 4), default=4, help="max cuts per beat")

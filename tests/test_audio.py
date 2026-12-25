@@ -41,3 +41,16 @@ def test_find_drop_locates_loud_entry():
     loud = 0.5 * np.random.default_rng(1).standard_normal(sr * 10)
     mono = np.concatenate([quiet, loud]).astype(np.float32)
     assert abs(audio.find_drop(mono, sr) - 12.0) < 0.6
+
+
+def test_excerpt_lifts_a_quiet_intro_and_keeps_peaks_below_full_scale():
+    rate = audio.SAMPLE_RATE
+    tone = np.sin(np.arange(4 * rate) * 2 * np.pi * 220 / rate).astype(np.float32)
+    tone[: 2 * rate] *= 0.08
+    tone[2 * rate :] *= 1.1
+    out = audio.excerpt(np.stack([tone, tone], axis=1), rate, 0.0, 4.0)
+    quiet = np.sqrt((out[rate // 2 : rate] ** 2).mean())
+    loud = np.sqrt((out[int(2.5 * rate) : 3 * rate] ** 2).mean())
+    assert quiet > 0.12
+    assert loud > quiet
+    assert np.abs(out).max() <= 0.76

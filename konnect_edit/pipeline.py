@@ -18,7 +18,7 @@ class Options:
     fps: int = 30
     start: float = None
     length: float = 15.0
-    pre_drop: float = 4.0
+    pre_drop: float = 1.8
     bpm: float = None
     beat_offset: float = 0.0
     card: float = 4.0

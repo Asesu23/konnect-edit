@@ -69,7 +69,7 @@ python main.py track.mp3 --count 5
 | `--count` | 1 | Number of different videos to render |
 | `--start` | auto | Clip start in seconds, snapped to the beat grid. Auto picks a few bars before the loudest entry of the track |
 | `--length` | 15 | Seconds of the source track to use |
-| `--pre-drop` | 4 | Build-up kept before the drop in auto mode |
+| `--pre-drop` | 1.8 | Build-up kept before the drop in auto mode |
 | `--bpm`, `--beat-offset` | auto | Override the detected tempo or nudge the grid |
 | `--max-div` | 4 | Maximum cuts per beat (1, 2 or 4) |
 | `--mute` | off | Export without sound |
