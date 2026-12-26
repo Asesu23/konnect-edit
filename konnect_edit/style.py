@@ -19,6 +19,8 @@ PAIRS = (
     (BLACK, MAGENTA),
     (RED, WHITE),
     (WHITE, RED),
+    (MAGENTA, WHITE),
+    (WHITE, MAGENTA),
 )
 CARD_PAIRS = (0, 2, 1, 3)
 
@@ -27,15 +29,38 @@ TINTS = {
     "red": (BLACK, RED, (255, 214, 214)),
     "magenta": (BLACK, MAGENTA, (255, 218, 246)),
 }
-TINT_CYCLE = ("bw", "red")
-LAYOUTS = ("stack", "mix", "giant", "stack", "vertical")
-
 ENTRANCES = ("swing", "rise", "spin")
 
-HOOK_PAIRS = ((BLACK, RED), (WHITE, BLACK), (MAGENTA, BLACK))
-
-FLASH = (WHITE, RED, MAGENTA)
 STROBE = ((BLACK, RED), (WHITE, BLACK), (BLACK, MAGENTA), (RED, BLACK), (BLACK, WHITE), (MAGENTA, BLACK))
+
+@dataclass(frozen=True)
+class Look:
+    name: str
+    pairs: tuple
+    tints: tuple
+    layouts: tuple
+    hook_pairs: tuple
+    flash: tuple
+    frame: str
+    text_first: bool = False
+    hook_shift: int = 0
+
+
+LOOKS = (
+    Look("blood", (2, 3, 6, 7), ("red", "red", "bw"), ("stack", "mix"),
+         ((BLACK, RED), (RED, BLACK), (WHITE, RED)), (RED, WHITE, RED), "full"),
+    Look("neon", (4, 5, 8, 9), ("bw",), ("vertical", "giant", "vertical"),
+         ((MAGENTA, BLACK), (BLACK, MAGENTA), (MAGENTA, WHITE)), (MAGENTA, WHITE, MAGENTA), "bars",
+         text_first=True, hook_shift=2),
+    Look("mono", (0, 1, 0, 1, 3), ("bw", "bw", "red"), ("giant", "mix", "stack"),
+         ((WHITE, BLACK), (BLACK, WHITE), (BLACK, RED)), (WHITE, RED, WHITE), "split",
+         hook_shift=1),
+)
+
+
+def look_for(seed):
+    return LOOKS[seed % len(LOOKS)]
+
 
 FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 FACES = {

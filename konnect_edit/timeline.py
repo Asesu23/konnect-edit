@@ -38,6 +38,9 @@ class _Slot:
 POSITIONS = {1: (0.0,), 2: (0.0, 0.75), 4: (0.0, 0.25, 0.5, 0.75)}
 
 
+TEXT_FIRST_POSITIONS = {**POSITIONS, 2: (0.0, 0.25)}
+
+
 def divisions(energy, bar_pos, max_div):
     div = 4 if energy >= 0.62 and bar_pos == 3 else 2
     limit = max(1, min(div, max_div))
@@ -46,10 +49,13 @@ def divisions(energy, bar_pos, max_div):
 
 def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, strobe=True, hook=3):
     rng = random.Random(seed)
+    look = style.look_for(seed)
+    lead = int(look.text_first)
+    positions = TEXT_FIRST_POSITIONS if look.text_first else POSITIONS
     total = int(math.ceil(duration * fps))
     card_start = total - int(round(card_seconds * fps)) if card_seconds > 0 else total
     card_start = max(card_start, 0)
-    pairs = tuple(range(len(style.PAIRS)))
+    pairs = look.pairs
 
     slots = []
     for i, t0 in enumerate(beats):
@@ -59,7 +65,7 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
         div = divisions(float(energies[i]), i % 4, max_div)
         while div > 1 and (t1 - t0) * fps / 4 < 2.0:
             div //= 2
-        for s, position in enumerate(POSITIONS[div]):
+        for s, position in enumerate(positions[div]):
             frame = int(round((t0 + (t1 - t0) * position) * fps))
             slots.append(_Slot(frame, i, s, div, float(energies[i])))
 
@@ -93,7 +99,7 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
         cleaned = [cleaned[0]] + [s for s in cleaned[1:] if s.frame >= hook_end]
 
     cuts = []
-    photo_index = rng.randrange(len(style.TINT_CYCLE))
+    photo_index = rng.randrange(len(look.tints))
     last_pair = -1
     card_index = 0
     flash_len = max(1, fps // 30)
@@ -121,17 +127,17 @@ def build(beats, energies, duration, fps, card_seconds=2.5, seed=7, max_div=4, s
             pair = style.CARD_PAIRS[card_index % len(style.CARD_PAIRS)]
             card_index += 1
             flash = flash_len * 2 if card_index == 1 else 0
-        elif strobe and bar_pos == 3 and hot and slot.sub == slot.div - 1:
+        elif strobe and bar_pos == 3 and hot and slot.sub == max(0, slot.div - 1 - lead):
             kind, pair, tint, layout, invert = "strobe", 0, "bw", "stack", False
         else:
-            kind = "photo" if slot.sub % 2 == 0 else "text"
+            kind = "photo" if slot.sub % 2 == lead else "text"
             pair = rng.choice(pairs)
             if pair == last_pair:
                 pair = next((p for p in pairs if p != last_pair), pair)
             last_pair = pair
-            tint = style.TINT_CYCLE[photo_index % len(style.TINT_CYCLE)]
+            tint = look.tints[photo_index % len(look.tints)]
             photo_index += kind == "photo"
-            layout = rng.choice(style.LAYOUTS)
+            layout = rng.choice(look.layouts)
             invert = (n % 2 == 1) if hot else (rng.random() < 0.35)
         cuts.append(Cut(slot.frame, end, kind, pair, tint, layout, invert, seed_value,
                         hot, min(flash, max(0, end - slot.frame - 1)), flash_color))

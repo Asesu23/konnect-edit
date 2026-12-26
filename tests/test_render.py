@@ -35,9 +35,9 @@ def test_text_layouts_fill_the_frame():
 
 
 def test_flash_frames_use_the_palette(renderer):
-    cut = timeline.Cut(0, 6, "text", 0, "bw", "stack", False, 11, False, 2, 1)
+    cut = timeline.Cut(0, 6, "text", 0, "bw", "stack", False, 11, False, 2, 0)
     frame = renderer.frame(cut, 0)
-    assert abs(int(frame[..., 0].mean()) - style.FLASH[1][0]) < 12
+    assert abs(int(frame[..., 0].mean()) - renderer.look.flash[0][0]) < 12
     assert frame[..., 1].mean() < 40
 
 
@@ -140,3 +140,12 @@ def test_type_cuts_hold_still_between_hits(renderer):
     first = renderer.frame(cut, 0).astype(int)
     last = renderer.frame(cut, 3).astype(int)
     assert np.abs(first - last).mean() < 8
+
+
+def test_neighbouring_seeds_render_visibly_different_videos():
+    names = [style.look_for(seed).name for seed in (3, 4, 5)]
+    assert len(set(names)) == 3
+    cut = timeline.Cut(0, 8, "photo", 0, "bw", "stack", False, 10, False, 0, 0)
+    frames = [render.Renderer(108, 192, 30, [], style.Copy(), seed=seed).frame(cut, 5).astype(int) for seed in (3, 4, 5)]
+    for a, b in ((0, 1), (0, 2), (1, 2)):
+        assert np.abs(frames[a] - frames[b]).mean() > 15

@@ -63,7 +63,12 @@ class Renderer:
         self.photos = list(photos)
         self.copy = copy
         self.words = copy.words() or ["KONNECT"]
-        self.hook_words = copy.hook_words() or self.words[:1]
+        self.look = style.look_for(seed)
+        hook_words = copy.hook_words() or self.words[:1]
+        shift = self.look.hook_shift % len(hook_words)
+        self.hook_words = hook_words[shift:] + hook_words[:shift]
+        self.strips = {}
+        self.photo_cuts = {}
         self.hook_images = {}
         self.rng = np.random.default_rng(seed)
         self.deck = []
@@ -169,9 +174,44 @@ class Renderer:
     def _hook(self, cut):
         key = cut.word % len(self.hook_words)
         if key not in self.hook_images:
-            pair = style.HOOK_PAIRS[key % len(style.HOOK_PAIRS)]
+            pair = self.look.hook_pairs[key % len(self.look.hook_pairs)]
             self.hook_images[key] = typeset.giant(self.w, self.h, self.hook_words[key], pair)
         return np.asarray(self.hook_images[key])
+
+    def _strip(self, word, face, pair, height):
+        key = (word, face, pair, height)
+        if key not in self.strips:
+            bg, fg = pair
+            strip = Image.new("RGB", (self.w, height), bg)
+            mask = typeset.word_mask(word, face, int(self.w * 0.92))
+            scale = min(1.0, height * 0.76 / mask.height)
+            mask = mask.resize((max(1, int(mask.width * scale)), max(1, int(mask.height * scale))), Image.LANCZOS)
+            x, y = (self.w - mask.width) // 2, (height - mask.height) // 2
+            strip.paste(fg, (x, y, x + mask.width, y + mask.height), mask)
+            self.strips[key] = np.asarray(strip)
+        return self.strips[key]
+
+    def _frame_photo(self, cut, img, arr):
+        ordinal = self.photo_cuts.setdefault(cut.start, len(self.photo_cuts))
+        if self.look.frame == "full" or (self.look.frame == "split" and ordinal % 2):
+            return arr
+        word = self.words[cut.seed % len(self.words)]
+        out = np.array(arr)
+        if self.look.frame == "bars":
+            height, edge = self.h // 9, max(2, self.w // 40)
+            out[:, :edge] = style.MAGENTA
+            out[:, -edge:] = style.MAGENTA
+            out[:height] = self._strip(word, "sans", (style.MAGENTA, style.BLACK), height)
+            out[-height:] = self._strip(word, "serif", (style.BLACK, style.WHITE), height)
+            return out
+        height = self.h // 10
+        top = (self.h - height) // 2
+        rest = self.h - top - height
+        detail = np.asarray(effects.zoom(img, 1.8, 0.0, -self.h * 0.12))
+        out[:top] = arr[self.h // 8 : self.h // 8 + top]
+        out[top : top + height] = self._strip(word, "serif", (style.RED, style.BLACK), height)
+        out[top + height :] = detail[(self.h - rest) // 2 : (self.h - rest) // 2 + rest]
+        return out
 
     def _strobe(self, cut, i):
         step = (cut.seed + i // 2) % len(style.STROBE)
@@ -200,7 +240,7 @@ class Renderer:
         if cut.kind == "blank":
             return self._finish(self._solid(style.BLACK), rng, 0.3)
         if i < cut.flash:
-            return self._finish(self._solid(style.FLASH[cut.flash_color % len(style.FLASH)]), rng, 0.3)
+            return self._finish(self._solid(self.look.flash[cut.flash_color % len(self.look.flash)]), rng, 0.3)
         if cut.kind == "hook":
             return self._finish(self._hook(cut), rng, 0.35)
         if cut.kind == "strobe":
@@ -222,7 +262,7 @@ class Renderer:
             arr = tone_table(cut.tint)[255 - arr.max(axis=2)]
         elif since == 0:
             arr = np.minimum(arr.astype(np.uint16) * 3 // 2, 255).astype(np.uint8)
-        return self._finish(arr, rng, 1.0)
+        return self._finish(self._frame_photo(cut, img, arr), rng, 1.0)
 
 
 class Encoder:

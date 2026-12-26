@@ -1,6 +1,7 @@
 import numpy as np
+import pytest
 
-from konnect_edit import timeline
+from konnect_edit import style, timeline
 
 
 def build(seed=7, card=2.0, strobe=True):
@@ -75,3 +76,15 @@ def test_video_opens_with_the_title_words_on_the_first_beats():
 
 def test_hook_can_be_disabled():
     assert all(c.kind != "hook" for c in timeline.build(*build_args(), hook=0))
+
+
+@pytest.mark.parametrize("seed", [3, 4, 5])
+def test_every_look_alternates_media_and_type(seed):
+    look = style.look_for(seed)
+    cuts = [c for c in timeline.build(*build_args(), card_seconds=2.0, seed=seed, strobe=False)
+            if c.kind in ("photo", "text")]
+    assert all(a.kind != b.kind for a, b in zip(cuts, cuts[1:]))
+    assert cuts[0].kind == ("text" if look.text_first else "photo")
+    assert {c.pair for c in cuts if c.kind == "text"} <= set(look.pairs)
+    share = sum(c.length for c in cuts if c.kind == "photo") / sum(c.length for c in cuts)
+    assert share > 0.6

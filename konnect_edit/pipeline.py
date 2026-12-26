@@ -105,7 +105,7 @@ def make_edit(opt):
         hook=len(opt.copy.hook_words()) if opt.hook else 0,
     )
     frames = cuts[-1].end
-    log(f"seed {opt.seed}")
+    log(f"seed {opt.seed}, {style.look_for(opt.seed).name} look")
     log(f"{len(cuts)} cuts, {frames} frames, {duration:.1f}s")
 
     opt.output.parent.mkdir(parents=True, exist_ok=True)
